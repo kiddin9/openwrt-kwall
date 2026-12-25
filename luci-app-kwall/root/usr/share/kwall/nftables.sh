@@ -557,22 +557,24 @@ load_acl() {
 		local _cap_sup="$(get_cache_var "CAPTURE_DIRECT_SUPPORTED")"
 
 		[ -n "${TCP_PROXY_MODE}" ] || [ -n "${UDP_PROXY_MODE}" ] && {
-			[ "${USE_BLOCK_LIST}" = "1" ] && nft_rule_dual "KWL_MANGLE" "ip daddr" "$NFTSET_BLOCK" "counter reject comment \"默认\""
-			[ "${USE_BLOCK_LIST}" = "1" ] && [ -z "${is_tproxy}" ] && nft_rule_dual "KWL_TCP_FILTER" "ip daddr" "$NFTSET_BLOCK" "counter reject with tcp reset comment \"默认\""
-			if [ "${USE_DIRECT_LIST}" = "1" ]; then
+			if [ "${USE_BLOCK_LIST}" = "1" ] || [ "${SIMPLE_KERNEL_BYPASS}" = "1" ]; then
+				nft_rule_dual "KWL_MANGLE" "ip daddr" "$NFTSET_BLOCK" "counter reject comment \"默认\""
+				[ -z "${is_tproxy}" ] && nft_rule_dual "KWL_TCP_FILTER" "ip daddr" "$NFTSET_BLOCK" "counter reject with tcp reset comment \"默认\""
+			fi
+			if [ "${USE_DIRECT_LIST}" = "1" ] || [ "${SIMPLE_KERNEL_BYPASS}" = "1" ]; then
 				if [ "$_cap_sup" = "1" ]; then
 					set_cache_var "CAPTURE_HAS_WHITE4" "1"
 					nft "add chain $NFTABLE_NAME KWL_BYPASS_WHITE" 2>/dev/null
-					nft "add rule $NFTABLE_NAME KWL_MANGLE meta nfproto ipv4 counter jump KWL_BYPASS_WHITE comment \"默认\""
+					[ "${USE_DIRECT_LIST}" = "1" ] && nft "add rule $NFTABLE_NAME KWL_MANGLE meta nfproto ipv4 counter jump KWL_BYPASS_WHITE comment \"默认\""
 					[ -z "${is_tproxy}" ] && {
 						nft "add rule $NFTABLE_NAME KWL_TCP_FILTER meta nfproto ipv4 counter jump KWL_BYPASS_WHITE comment \"默认\""
-						nft "add rule $NFTABLE_NAME KWL_NAT meta nfproto ipv4 counter jump KWL_BYPASS_WHITE comment \"默认\""
+						[ "${USE_DIRECT_LIST}" = "1" ] && nft "add rule $NFTABLE_NAME KWL_NAT meta nfproto ipv4 counter jump KWL_BYPASS_WHITE comment \"默认\""
 					}
 				else
-					nft_rule_dual "KWL_MANGLE" "ip daddr" "$NFTSET_WHITE" "counter return comment \"默认\""
+					[ "${USE_DIRECT_LIST}" = "1" ] && nft_rule_dual "KWL_MANGLE" "ip daddr" "$NFTSET_WHITE" "counter return comment \"默认\""
 					[ -z "${is_tproxy}" ] && {
 						nft_rule_dual "KWL_TCP_FILTER" "ip daddr" "$NFTSET_WHITE" "counter return comment \"默认\""
-						nft_rule_dual "KWL_NAT" "ip daddr" "$NFTSET_WHITE" "counter return comment \"默认\""
+						[ "${USE_DIRECT_LIST}" = "1" ] && nft_rule_dual "KWL_NAT" "ip daddr" "$NFTSET_WHITE" "counter return comment \"默认\""
 					}
 				fi
 			fi
@@ -667,8 +669,6 @@ load_acl() {
 				local _def_set_ports=$(resolve_set_tcp_ports "$TCP_REDIR_PORTS")
 				local _def_all_ports=$(resolve_catchall_tcp_ports "$TCP_REDIR_PORTS" "$CHN_LIST" "$USE_GFW_LIST" "$TCP_PROXY_MODE" "$USE_SHUNT_NODE")
 				if [ "${SIMPLE_KERNEL_BYPASS}" = "1" ]; then
-					nft_rule_dual "KWL_MANGLE" "ip daddr" "$NFTSET_BLOCK" "counter reject comment \"默认\""
-					[ -z "${is_tproxy}" ] && nft_rule_dual "KWL_TCP_FILTER" "ip daddr" "$NFTSET_BLOCK" "counter reject with tcp reset comment \"默认\""
 					if [ "$_cap_sup" = "1" ]; then
 						set_cache_var "CAPTURE_HAS_WHITE4" "1"
 						nft "add chain $NFTABLE_NAME KWL_BYPASS_WHITE" 2>/dev/null
@@ -1570,6 +1570,7 @@ add_firewall_rule() {
 					local _lo_blk_chain="KWL_OUTPUT_MANGLE"
 					[ -z "${is_tproxy}" ] && _lo_blk_chain="KWL_OUTPUT_TCP_FILTER"
 					nft_rule_dual "$_lo_blk_chain" "ip protocol tcp ip daddr" "$NFTSET_BLOCK" "counter reject"
+					[ -z "${is_tproxy}" ] && nft_rule_dual "KWL_OUTPUT_TCP_FILTER" "ip protocol tcp ip daddr" "$NFTSET_WHITE" "counter return"
 					nft_rule_dual "$nft_chain" "ip protocol tcp ip daddr" "$NFTSET_WHITE" "counter return"
 					nft "add rule $NFTABLE_NAME $nft_chain ip protocol tcp ip daddr $FAKE_IP ${nft_j}"
 					nft_rule_dual "$nft_chain" "ip protocol tcp ip daddr" "$NFTSET_BLACK" "${nft_j}"

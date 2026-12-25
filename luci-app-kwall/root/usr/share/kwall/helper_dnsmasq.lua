@@ -247,8 +247,57 @@ function add_rule(var)
 				conf_out:write("\n")
 				conf_out:close()
 			end
+			if LISTEN_PORT then
+				local acl_dir = DNSMASQ_CONF_FILE:match("^(.*)/[^/]+$")
+				if acl_dir then
+					local st_out = io.open(acl_dir .. "/.overall_state", "w")
+					if st_out then
+						st_out:write("|" .. compute_overall_sig(DNSMASQ_CONF_FILE) .. "\n")
+						st_out:close()
+					end
+				end
+			end
 		end
 	end
+end
+
+function compute_overall_sig(conf_file)
+	if not conf_file or not fs.access(conf_file) then
+		return ""
+	end
+	local dirs, seen = {}, {}
+	for line in io.lines(conf_file) do
+		local d = line:match("^conf%-dir=([^,%s]+),%*%.overall%s*$")
+		if d then
+			d = d:gsub("/+$", "")
+			if d ~= "" and not seen[d] and fs.stat(d, "type") == "dir" then
+				seen[d] = true
+				dirs[#dirs + 1] = d
+			end
+		end
+	end
+	table.sort(dirs)
+	local files = {}
+	for _, d in ipairs(dirs) do
+		local iter = fs.dir(d)
+		if iter then
+			for entry in iter do
+				if entry:sub(-8) == ".overall" then
+					local fp = d .. "/" .. entry
+					local st = fs.stat(fp)
+					if st and st.type == "reg" then
+						files[#files + 1] = string.format("%s:%s:%s:%s;", fp, tostring(st.ino or 0), tostring(st.size or 0), tostring(st.mtime or 0))
+					end
+				end
+			end
+		end
+	end
+	table.sort(files)
+	return table.concat(files)
+end
+
+function overall_sig(var)
+	io.write(compute_overall_sig(var["-DNSMASQ_CONF_FILE"]))
 end
 
 _G.stretch = stretch
@@ -256,6 +305,7 @@ _G.restart = restart
 _G.logic_restart = logic_restart
 _G.copy_instance = copy_instance
 _G.add_rule = add_rule
+_G.overall_sig = overall_sig
 
 if arg[1] then
 	local func = _G[arg[1]]
