@@ -132,8 +132,11 @@ function copy_instance(var)
 			if line:find("conf%-dir=") == 1 then
 				filter = true
 				local tmp_path = line:sub(1 + #"conf-dir="):match("^[^,%s]+")
-				if tmp_path and fs.stat(tmp_path, "type") == "dir" then
-					tinsert(conf_lines, "conf-dir=" .. tmp_path .. ",*.overall")
+				if tmp_path then
+					tmp_path = tmp_path:gsub("/+$", "")
+					if tmp_path ~= "" and fs.stat(tmp_path, "type") == "dir" then
+						tinsert(conf_lines, "conf-dir=" .. tmp_path .. ",*.overall")
+					end
 				end
 			end
 			if line:find("address=") == 1 or (line:find("server=") == 1 and line:find("/")) then filter = nil end
@@ -145,6 +148,13 @@ function copy_instance(var)
 		sys.call("logger -t kwall 'ERROR: dnsmasq config " .. conf_file .. " not found after 5s wait! DNS hijacking will fail.'")
 	end
 
+	local adb_dnsdir = api.uci_get("adblock", "global", "adb_dnsdir")
+	if type(adb_dnsdir) == "string" and adb_dnsdir ~= "" then
+		adb_dnsdir = adb_dnsdir:gsub("/+$", "")
+		if adb_dnsdir ~= "" and fs.stat(adb_dnsdir, "type") == "dir" then
+			tinsert(conf_lines, "conf-dir=" .. adb_dnsdir .. ",*.overall")
+		end
+	end
 	tinsert(conf_lines, "port=" .. LISTEN_PORT)
 	if TMP_DNSMASQ_PATH then
 		api.remove(TMP_DNSMASQ_PATH .. "/*kwall*")
