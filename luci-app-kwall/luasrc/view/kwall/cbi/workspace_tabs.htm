@@ -150,9 +150,37 @@ local req_tab = http.formvalue("tab") or ""
 			});
 		}
 
+		function preActivatePaneDom(targetKey) {
+			if (!targetKey) return false;
+			var hit = false;
+			var panes = document.querySelectorAll('#cbi-<%=api.appname%> .cbi-tabcontainer[data-tab]');
+			panes.forEach(function(pn) {
+				if (pn.getAttribute("data-tab") === targetKey) hit = true;
+			});
+			if (!hit) return false;
+			panes.forEach(function(pn) {
+				var isMatch = (pn.getAttribute("data-tab") === targetKey);
+				pn.setAttribute("data-tab-active", isMatch ? "true" : "false");
+			});
+			return true;
+		}
+
+		function ensureInitialPaneVisible() {
+			var desired = (pendingSamePageTab && VALID_KEYS[pendingSamePageTab])
+				? pendingSamePageTab
+				: ((CUR_PAGE === "devices") ? "devices" : ((CUR_PAGE === "rule") ? "custom_list" : "rules"));
+			var anyActive = document.querySelector('#cbi-<%=api.appname%> .cbi-tabcontainer[data-tab-active="true"]');
+			if (pendingSamePageTab || !anyActive) {
+				preActivatePaneDom(desired);
+			}
+		}
+
 		function activateInnerTab(targetKey) {
 			var nativeLi = findInnerTabLi(targetKey);
-			if (!nativeLi) return false;
+			if (!nativeLi) {
+				preActivatePaneDom(targetKey);
+				return false;
+			}
 			pendingSamePageTab = "";
 			var m = nativeLi.id && nativeLi.id.match(/^tab\.(.+)\.([^.]+)$/);
 			if (m && typeof cbi_t_switch === "function") {
@@ -228,6 +256,7 @@ local req_tab = http.formvalue("tab") or ""
 		}
 
 		document.addEventListener("DOMContentLoaded", function() {
+			ensureInitialPaneVisible();
 			bindInnerTabObserver();
 			flushPendingAndSync();
 			setTimeout(flushPendingAndSync, 75);

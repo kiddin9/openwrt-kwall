@@ -200,6 +200,11 @@ html[data-pw-dark="1"] button.pw-bare-btn.pw-pill.pw-pill-blue {
 	border-color: rgba(96, 165, 250, 0.36);
 }
 
+/* Prevent Bootstrap's .btn/.cbi-button { white-space: pre } from expanding multi-line markup into tall preformatted boxes */
+:is(a, button, label).btn.cbi-button {
+	white-space: nowrap;
+}
+
 /* Prevent theme .cbi-input-select background chevron from doubling up with LuCI .cbi-dropdown > .open or Chromium base-select arrows */
 .cbi-dropdown.cbi-input-select {
 	background-image: none !important;
@@ -217,6 +222,40 @@ select.cbi-input-select:not([multiple])[size=""] {
 	text-overflow: ellipsis !important;
 }
 
+/* Supply a crisp theme-adaptive dropdown chevron ONLY when the active theme (e.g. Bootstrap) does not paint its own select background-image */
+html[data-pw-select-arrow="1"] select.cbi-input-select:not([multiple]):not([size]):not(.cbi-select *),
+html[data-pw-select-arrow="1"] select.cbi-input-select:not([multiple])[size="1"]:not(.cbi-select *),
+html[data-pw-select-arrow="1"] select.cbi-input-select:not([multiple])[size=""]:not(.cbi-select *) {
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23555555' d='M2.5 4.25L6 7.75l3.5-3.5z'/%3E%3C/svg%3E") !important;
+	background-repeat: no-repeat !important;
+	background-position: right 7px center !important;
+	background-size: 12px 12px !important;
+	padding-right: 26px !important;
+}
+
+/* Match Bootstrap's .cbi-dropdown adaptive width (210px..400px) so long ListValue options never clip over the chevron */
+html[data-pw-select-arrow="1"] .cbi-value-field select.cbi-input-select:not([multiple]):not(.cbi-select *) {
+	min-width: 210px;
+	width: auto;
+	max-width: min(400px, 100%);
+}
+@media screen and (max-width: 600px) {
+	html[data-pw-select-arrow="1"] .cbi-value-field select.cbi-input-select:not([multiple]):not(.cbi-select *) {
+		min-width: 0;
+		width: 100%;
+		max-width: 100%;
+	}
+}
+
+html[data-pw-select-arrow="1"][data-darkmode="true"] select.cbi-input-select:not([multiple]):not([size]):not(.cbi-select *),
+html[data-pw-select-arrow="1"][data-pw-dark="1"] select.cbi-input-select:not([multiple]):not([size]):not(.cbi-select *),
+html[data-pw-select-arrow="1"][data-darkmode="true"] select.cbi-input-select:not([multiple])[size="1"]:not(.cbi-select *),
+html[data-pw-select-arrow="1"][data-pw-dark="1"] select.cbi-input-select:not([multiple])[size="1"]:not(.cbi-select *),
+html[data-pw-select-arrow="1"][data-darkmode="true"] select.cbi-input-select:not([multiple])[size=""]:not(.cbi-select *),
+html[data-pw-select-arrow="1"][data-pw-dark="1"] select.cbi-input-select:not([multiple])[size=""]:not(.cbi-select *) {
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23cbd5e1' d='M2.5 4.25L6 7.75l3.5-3.5z'/%3E%3C/svg%3E") !important;
+}
+
 select.cbi-input-select:not([multiple]):not([size])::picker-icon,
 select.cbi-input-select:not([multiple])[size="1"]::picker-icon,
 select.cbi-input-select:not([multiple])[size=""]::picker-icon {
@@ -226,6 +265,10 @@ select.cbi-input-select:not([multiple])[size=""]::picker-icon {
 /* Uniform tab item height, indicator/badge vertical alignment & smooth responsive horizontal scrolling */
 .cbi-map ul.cbi-tabmenu,
 ul.cbi-tabmenu {
+	margin-left: 0;
+	margin-right: 0;
+	max-width: 100%;
+	box-sizing: border-box;
 	overflow-x: auto;
 	-webkit-overflow-scrolling: touch;
 	scrollbar-width: none;
@@ -246,6 +289,7 @@ ul.cbi-tabmenu > li {
 	display: inline-flex;
 	align-items: center;
 	flex: 0 0 auto;
+	max-width: none;
 }
 
 .cbi-map ul.cbi-tabmenu > li > a,
@@ -271,12 +315,39 @@ ul.cbi-tabmenu > li > a {
 	}
 }
 
-@media screen and (max-width: 600px) {
+	@media screen and (max-width: 600px) {
 	html[data-argon-mode] #tabmenu > .tabs > li > a,
 	.cbi-map ul.cbi-tabmenu > li > a,
 	ul.cbi-tabmenu > li > a {
 		padding: 6px 9px !important;
 		font-size: 12.5px !important;
+	}
+
+	/* Ensure standard .cbi-value rows stack cleanly on narrow/mobile viewports even when Bootstrap's max-device-width mobile.css does not match */
+	.cbi-map .cbi-value:not(.pw-sec-divider) {
+		flex-direction: column;
+		align-items: stretch;
+	}
+	.cbi-map .cbi-value:not(.pw-sec-divider) > label.cbi-value-title,
+	.cbi-map .cbi-value:not(.pw-sec-divider) > .cbi-value-title {
+		flex: 0 0 auto !important;
+		width: 100% !important;
+		max-width: 100% !important;
+		text-align: left !important;
+		padding-top: 0 !important;
+		margin: 0 0 5px 0 !important;
+		font-weight: 600;
+	}
+	.cbi-map .cbi-value:not(.pw-sec-divider) > .cbi-value-field {
+		margin-left: 0 !important;
+		width: 100% !important;
+		max-width: 100% !important;
+		box-sizing: border-box;
+	}
+	.cbi-map .cbi-value:not(.pw-sec-divider) > .cbi-value-field > textarea.cbi-input-textarea {
+		width: 100% !important;
+		max-width: 100% !important;
+		box-sizing: border-box;
 	}
 }
 
@@ -553,11 +624,11 @@ html[data-pw-zeropad="1"] [data-tab] > .cbi-value.pw-sec-divider {
 	background-color: var(--pw-card-bg, #ffffff);
 	color: var(--pw-card-fg, inherit);
 	box-shadow: 0 22px 54px rgba(0, 0, 0, 0.34);
-	animation: pwModalCardIn 0.15s ease-out;
+	animation: pwModalCardIn 0.1s ease-out;
 }
 
 @keyframes pwModalCardIn {
-	from { opacity: 0; transform: translateY(6px) scale(0.985); }
+	from { opacity: 0.92; transform: translateY(4px) scale(0.99); }
 	to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
@@ -793,11 +864,12 @@ html[data-pw-dark="1"] .pw-side-drawer {
 	border-radius: 7px;
 }
 
-/* Sticky filter bar inside node list & live connections */
+/* Sticky filter bar inside node list & live connections (offsets dynamically below sticky theme headers such as Bootstrap) */
 #node_list .pw-filter {
 	position: sticky;
-	top: 0;
+	top: var(--pw-sticky-top, 0px);
 	z-index: 18;
+	background: var(--pw-card-bg, #ffffff);
 	backdrop-filter: blur(8px);
 }
 

@@ -88,6 +88,44 @@
 		probe.remove();
 	}
 
+	function probeThemeSelectAndHeader() {
+		var root = document.documentElement;
+		if (!document.body) return;
+
+		var hadAttr = root.hasAttribute('data-pw-select-arrow');
+		if (hadAttr) root.removeAttribute('data-pw-select-arrow');
+		var probeSel = document.createElement('select');
+		probeSel.className = 'cbi-input-select';
+		probeSel.style.cssText = 'position:fixed!important;left:-9999px!important;top:-9999px!important;visibility:hidden!important;pointer-events:none!important;';
+		document.body.appendChild(probeSel);
+		var needSelectArrow = false;
+		try {
+			var bgImg = window.getComputedStyle(probeSel).backgroundImage;
+			needSelectArrow = (!bgImg || bgImg === 'none');
+		} catch (e) {}
+		probeSel.remove();
+		if (needSelectArrow) {
+			root.setAttribute('data-pw-select-arrow', '1');
+		}
+
+		var stickyTop = 0;
+		try {
+			var hdrs = document.querySelectorAll('body > header, .main-right > header, header');
+			for (var i = 0; i < hdrs.length; i++) {
+				var h = hdrs[i];
+				var hcs = window.getComputedStyle(h);
+				if (hcs.display === 'none' || hcs.visibility === 'hidden') continue;
+				if (hcs.position === 'sticky' || hcs.position === 'fixed') {
+					var rect = h.getBoundingClientRect();
+					if (rect.height > 0 && rect.height < 240 && rect.top <= 4 && rect.bottom > 0 && rect.width >= window.innerWidth * 0.55) {
+						stickyTop = Math.max(stickyTop, Math.round(rect.bottom));
+					}
+				}
+			}
+		} catch (e) {}
+		root.style.setProperty('--pw-sticky-top', stickyTop + 'px');
+	}
+
 	function syncThemeMetrics() {
 		var root = document.documentElement;
 		if (!document.body) return;
@@ -132,6 +170,7 @@
 		}
 
 		probeThemeAccent();
+		probeThemeSelectAndHeader();
 		if ((prevDark !== isDark || prevCardBg !== nextCardBg) && typeof window.npRefreshAllAdaptive === 'function') {
 			requestAnimationFrame(window.npRefreshAllAdaptive);
 		}
@@ -185,6 +224,7 @@
 				if (mq.addEventListener) mq.addEventListener('change', scheduleThemeSync);
 				else if (mq.addListener) mq.addListener(scheduleThemeSync);
 			}
+			window.addEventListener('resize', scheduleThemeSync, { passive: true });
 		} catch (e) {}
 	}
 
