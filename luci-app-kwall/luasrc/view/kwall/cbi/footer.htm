@@ -136,7 +136,10 @@ local menu_changed = map.pw_menu_changed and true or false
 					if (targetPane && targetPane.parentElement) {
 						Array.from(targetPane.parentElement.children).forEach(function(sib) {
 							if (sib.classList && sib.classList.contains("cbi-tabcontainer")) {
-								sib.setAttribute("data-tab-active", sib === targetPane ? "true" : "false");
+								var nextVal = (sib === targetPane) ? "true" : "false";
+								if (sib.getAttribute("data-tab-active") !== nextVal) {
+									sib.setAttribute("data-tab-active", nextVal);
+								}
 							}
 						});
 					}
