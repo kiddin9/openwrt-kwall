@@ -6516,9 +6516,6 @@ msgstr "无效的 \"server_port\"：必须是 1 至 65535 之间的整数（不�
 msgid "Invalid policy group ID."
 msgstr "无效的策略组 ID。"
 
-msgid "Leave blank to dial original server address"
-msgstr "留空则直连原节点地址"
-
 msgid "MTU"
 msgstr "MTU"
 
@@ -6537,12 +6534,6 @@ msgstr "最近一次同步无节点增删变更"
 msgid "No valid nodes selected."
 msgstr "未选择有效的普通节点。"
 
-msgid "Optional CDN optimized IP or transit relay host; preserves TLS SNI & WS Host"
-msgstr "可选填 CDN 优选 IP 或中转入口地址；自动保留原节点 TLS SNI 与 WS/HTTP Host"
-
-msgid "Optional clean CDN IP or transit domain to dial instead of the server address above. Original TLS SNI and WebSocket/HTTP Host headers are preserved automatically, firewall anti-loop bypass is synced, and subscription refreshes never overwrite it."
-msgstr "可选填用于实际拨号的优选 CDN IP 或中转域名（替代上方原服务器地址）。系统会自动保留原节点的 TLS SNI 与 WebSocket/HTTP Host 伪装头、同步防火墙防回环白名单，且订阅刷新绝不覆盖此设置。"
-
 msgid "Optional compact region rule: e.g. 'HK,JP,SG' keeps only those regions, while '!RU,!IN' excludes specific regions regardless of keyword mode."
 msgstr "可选简洁国家/地区过滤规则：例如填 'HK,JP,SG' 仅保留指定地区节点，填 '!RU,!IN' 则排除特定地区（独立于关键字过滤模式生效）。"
 
@@ -6554,9 +6545,6 @@ msgstr "出站 \"tag\" 与系统保留标签冲突；请改用 \"{{tag}}\" 占�
 
 msgid "Outbound sub-field (tls / transport / multiplex / uot) must be a JSON object."
 msgstr "出站子字段（tls / transport / multiplex / uot）必须是 JSON 对象（Object）。"
-
-msgid "Override Dial Address (Keep Original SNI)"
-msgstr "覆盖实际拨号地址（保留原 SNI）"
 
 msgid "Physical WAN link flapped during probe; skipped marking nodes Stalled to prevent false positives."
 msgstr "检测期间物理 WAN 口发生闪断波动，已自动跳过假通标记以防误判。"
@@ -8840,3 +8828,111 @@ msgstr "unfiltered.adguard-dns.com (AdGuard · 无过滤)"
 
 msgid "unfiltered.adguard-dns.com (AdGuard-Unfiltered · HTTP/3)"
 msgstr "unfiltered.adguard-dns.com (AdGuard · 无过滤 · HTTP/3)"
+
+msgid "UUID"
+msgstr "UUID"
+
+msgid "Show / Hide"
+msgstr "显示 / 隐藏"
+
+msgid "SNI Domain"
+msgstr "SNI 域名"
+
+msgid "Auto-filled original domain as SNI"
+msgstr "已自动保留原域名至 SNI"
+
+msgid "Follows server address when blank"
+msgstr "留空默认跟随节点地址"
+
+msgid "Skip Cert Verify"
+msgstr "跳过证书校验"
+
+msgid "Bind Outbound Interface (Multi-WAN)"
+msgstr "指定出口网卡（多宽带分流）"
+
+msgid "Select or enter outbound interface (e.g. pppoe-wan2, eth1)"
+msgstr "选择或输入物理出口网卡（如 pppoe-wan2、eth1）"
+
+msgid "UUID cannot be empty."
+msgstr "UUID 不能为空。"
+
+msgid "Select or enter a valid outbound interface name."
+msgstr "请选择或输入有效的出口网卡名称。"
+
+msgid "One-Step Quick Create (Live Test & Instant Save)"
+msgstr "一步直建（支持当场实测并直接保存）"
+
+msgid "LAN / Upstream Proxy"
+msgstr "局域网 / 旁路由 / 上游代理"
+
+msgid "Upstream Proxy"
+msgstr "上游代理"
+
+msgid "Zero-Config"
+msgstr "免配置自动注册"
+
+msgid "Advanced & Composite Protocols (Continue in Full Config)"
+msgstr "进阶与复合协议（跳转完整配置页）"
+
+msgid "Enable HTTPS (TLS)"
+msgstr "开启 HTTPS (TLS)"
+
+msgid "This protocol includes transport, keypair, or policy-group parameters. Confirm remarks & group above and click Continue below — canceling leaves zero empty orphan nodes."
+msgstr "该协议包含传输层、密钥对或策略组成员等进阶参数；确认上方备注与分组后点击右下角继续，中途取消不会产生空白残留节点。"
+
+msgid "Add Node"
+msgstr "新建节点"
+
+msgid "Create Node"
+msgstr "创建节点"
+
+msgid "Next: Full Protocol Settings →"
+msgstr "下一步：完整协议配置 →"
+
+msgid "Node created."
+msgstr "节点已创建。"
+
+msgid "Unsupported quick-create protocol."
+msgstr "不支持一步直建该协议。"
+
+msgid "Server address cannot be empty."
+msgstr "服务器地址不能为空。"
+
+msgid "Password cannot be empty."
+msgstr "密码不能为空。"
+
+msgid "Listen Port is required (1-65535)."
+msgstr "必须填写监听端口（1-65535）。"
+
+msgid "Listen Port %s is already used by server instance '%s'."
+msgstr "监听端口 %s 已被服务端实例“%s”占用。"
+
+msgid "Listen Port %d is already occupied by another Local Socks instance."
+msgstr "监听端口 %d 已被另一个本地 Socks 实例占用。"
+
+msgid "Please configure at least one matching condition (rule sets, domains, IP/CIDR, source devices, inbound, protocol, or port)."
+msgstr "请至少配置一项匹配条件（内置/自定义规则集、域名、IP/CIDR、来源设备、入站标签、协议或端口）。"
+
+msgid "Select at least one member node for Manual policy group, or switch Node Addition Method to Batch."
+msgstr "请为手动策略组勾选至少一个成员节点，或将节点添加方式切换为“批量”。"
+
+msgid "Enter a valid Server Address (IP or domain)."
+msgstr "请输入有效的服务器地址（IP 或域名）。"
+
+msgid "New Draft (Not Saved Yet)"
+msgstr "新建草稿（尚未写入配置）"
+
+msgid "Leaving or discarding creates zero blank config residue; click Save or Save & Apply below when ready."
+msgstr "直接离开或放弃不会产生任何空白配置残留；填写完毕后点击下方“保存”或“保存并应用”即可正式创建。"
+
+msgid "Detail Configuration"
+msgstr "详细配置"
+
+msgid "Back to List (Discard)"
+msgstr "返回列表（放弃新建）"
+
+msgid "Back to List"
+msgstr "返回列表"
+
+msgid "Server Address cannot be empty."
+msgstr "服务器地址不能为空。"

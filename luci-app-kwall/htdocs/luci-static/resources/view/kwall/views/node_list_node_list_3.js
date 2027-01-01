@@ -247,7 +247,8 @@ window.pwCloseNodeJsonModal = function() {
 				+ '<span class="pw-pill pw-pill-green" style="font-size:11px;">☁ <b>Cloudflare WARP</b> · ★ ' + _kwlT("Clean Exit") + '</span>';
 			adv = pwAssessClientChainCompat(selfObj, { protocol: "warp" });
 		} else {
-			var opt3Txt = cmEl.options[cmEl.selectedIndex] ? cmEl.options[cmEl.selectedIndex].text : "WAN";
+			var ifVal = (document.getElementById("pw_nqd_outbound_iface")?.value || "").trim();
+			var opt3Txt = ifVal ? (_kwlT("Outbound Interface") + ": " + ifVal) : _kwlT("Outbound Interface");
 			flowHtml = lan + arr
 				+ '<span class="pw-pill pw-pill-slate" style="font-size:11px;">🔌 ' + escape_html(opt3Txt) + '</span>' + arr
 				+ '<span class="pw-pill pw-pill-green" style="font-size:11px;">🟩 ' + escape_html(selfRmk) + ' · ★ ' + _kwlT("Final Exit IP") + '</span>';
@@ -269,6 +270,8 @@ window.pwCloseNodeJsonModal = function() {
 		var hf = document.getElementById("pw_nqd_hop_field");
 		var hl = document.getElementById("pw_nqd_hop_lbl");
 		var hopSel = document.getElementById("pw_nqd_hop_node");
+		var iff = document.getElementById("pw_nqd_iface_field");
+		if (iff) iff.style.display = (cm === "3") ? "" : "none";
 		if (!hf || !hl) return;
 		if (cm === "1" || cm === "2") {
 			hf.style.display = "";
@@ -294,6 +297,414 @@ window.pwCloseNodeJsonModal = function() {
 		window.pwRenderNqdChainTrack();
 	};
 
+	function pwIsIpLiteral(host) {
+		var h = String(host || "").trim().replace(/^\[|\]$/g, "");
+		if (!h) return false;
+		if (/^\d{1,3}(\.\d{1,3}){3}$/.test(h)) return true;
+		return h.indexOf(":") !== -1;
+	}
+
+	function pwGetNqdCredSpec(proto) {
+		var p = String(proto || "").toLowerCase();
+		if (p === "vless" || p === "vmess") {
+			return { mode: "1", secretField: "uuid", secretLabel: _kwlT("UUID") };
+		}
+		if (p === "trojan" || p === "shadowsocks" || p === "ss" || p === "anytls") {
+			return { mode: "1", secretField: "password", secretLabel: _kwlT("Password") };
+		}
+		if (p === "hysteria2") {
+			return { mode: "1", secretField: "hysteria2_auth_password", secretLabel: _kwlT("Password") };
+		}
+		if (p === "tuic") {
+			return { mode: "2", userField: "uuid", userLabel: _kwlT("UUID"), secretField: "password", secretLabel: _kwlT("Password") };
+		}
+		if (p === "socks" || p === "http" || p === "ssh" || p === "naive") {
+			return { mode: "2", userField: "username", userLabel: _kwlT("Username"), secretField: "password", secretLabel: _kwlT("Password") };
+		}
+		return null;
+	}
+
+	function pwGetNqdTlsSpec(obj, proto) {
+		var p = String(proto || "").toLowerCase();
+		var isReality = (String((obj && obj.reality) || "") === "1");
+		var isTls = isReality || (String((obj && obj.tls) || "") === "1") || p === "hysteria2" || p === "tuic" || p === "naive" || p === "masque";
+		return { isTls: isTls, isReality: isReality };
+	}
+
+	window.pwToggleNqdSecretEye = function(forceMask) {
+		var inp = document.getElementById("pw_nqd_secret");
+		var btn = document.getElementById("pw_nqd_secret_eye");
+		if (!inp) return;
+		if (forceMask === true) {
+			inp.type = "password";
+			if (btn) btn.textContent = "👁";
+			return;
+		}
+		var show = (inp.type === "password");
+		inp.type = show ? "text" : "password";
+		if (btn) btn.textContent = show ? "🙈" : "👁";
+	};
+
+	window.pwOnNqdAddressInput = function() {
+		var addrInp = document.getElementById("pw_nqd_address");
+		var sniInp = document.getElementById("pw_nqd_sni");
+		var tip = document.getElementById("pw_nqd_sni_auto_tip");
+		if (!addrInp || !sniInp || !window._pwNqdTlsActive) return;
+		var curAddr = addrInp.value.trim();
+		var origDom = window._pwNqdOrigDomain || "";
+		if (!origDom) {
+			sniInp.placeholder = curAddr || _kwlT("Follows server address when blank");
+			return;
+		}
+		if (curAddr && curAddr !== origDom && (!sniInp.value.trim() || window._pwNqdAutoSniFilled)) {
+			sniInp.value = origDom;
+			window._pwNqdAutoSniFilled = true;
+			if (tip) tip.style.display = "inline";
+		} else if (curAddr === origDom && window._pwNqdAutoSniFilled) {
+			sniInp.value = "";
+			window._pwNqdAutoSniFilled = false;
+			if (tip) tip.style.display = "none";
+		}
+	};
+
+	function pwPopulateNqdHopCandidates(excludeNid, curHop) {
+		var hopSel = document.getElementById("pw_nqd_hop_node");
+		if (!hopSel) return;
+		var opts = ['<option value="">-- ' + _kwlT("Please choose") + ' --</option>'];
+		var referencedAsHopBy = null;
+		if (excludeNid) {
+			Object.keys(window._pwNodeByIdMap || {}).forEach(function(oid) {
+				if (oid === excludeNid) return;
+				var on = window._pwNodeByIdMap[oid];
+				if (!on) return;
+				var oref = (on.chain_proxy === "1") ? on.preproxy_node : ((on.chain_proxy === "2") ? on.to_node : "");
+				if (oref === excludeNid) referencedAsHopBy = on.remarks || oid;
+			});
+		}
+		Object.keys(window._pwNodeByIdMap || {}).forEach(function(cid) {
+			if (excludeNid && cid === excludeNid) return;
+			var cn = window._pwNodeByIdMap[cid];
+			if (!cn) return;
+			var cnProto = String(cn.protocol || "");
+			var isUt = (cnProto === "_urltest");
+			if (cnProto.indexOf("_") === 0 && !isUt) return;
+			if (!isUt && String(cn.type || "") !== "sing-box" && cid !== curHop) return;
+			var gLbl = isUt ? "[URLTest] " : ((cn.group && cn.group !== "") ? ("[" + cn.group + "] ") : "");
+			var cnHop = (cn.chain_proxy === "1") ? cn.preproxy_node : ((cn.chain_proxy === "2") ? cn.to_node : "");
+			var utSelfCycle = false;
+			var utMemberChained = false;
+			if (isUt) {
+				var mArr = Array.isArray(cn.urltest_node) ? cn.urltest_node : (cn.urltest_node ? String(cn.urltest_node).split(/\s+/) : []);
+				for (var mi = 0; mi < mArr.length; mi++) {
+					if (excludeNid && mArr[mi] === excludeNid) { utSelfCycle = true; break; }
+					var mn = window._pwNodeByIdMap[mArr[mi]];
+					if (mn && (mn.chain_proxy === "1" || mn.chain_proxy === "2")) utMemberChained = true;
+				}
+			}
+			var isBlocked = utSelfCycle || utMemberChained || (cnHop && cnHop !== "") || (referencedAsHopBy !== null);
+			var suffixWarn = "";
+			if (utSelfCycle) suffixWarn = " (⚠ " + _kwlT("Cycle: Includes This Node") + ")";
+			else if (utMemberChained) suffixWarn = " (⚠ " + _kwlT("Member Already Chained") + ")";
+			else if (excludeNid && cnHop === excludeNid) suffixWarn = " (⚠ " + _kwlT("Cycle") + ")";
+			else if (cnHop) suffixWarn = " (⚠ " + _kwlT("Already Chained") + ")";
+			else if (referencedAsHopBy) suffixWarn = " (⚠ " + _kwlT("Used as Hop") + ")";
+			var selAttr = (cid === curHop) ? ' selected="selected"' : '';
+			var disAttr = (isBlocked && cid !== curHop) ? ' disabled="disabled"' : '';
+			var extraUtAttr = isUt ? (' data-is-ut="1" data-ut-cycle="' + ((isBlocked && cid !== curHop) ? "1" : "0") + '"') : '';
+			var shieldPfx = isUt ? '⚡ ' : ((cnProto === 'warp' || cnProto === 'masque') ? '🛡 ' : '');
+			opts.push('<option value="' + escape_html(cid) + '"' + selAttr + disAttr + extraUtAttr + '>' + escape_html(shieldPfx + gLbl + (cn.remarks || cid) + suffixWarn) + '</option>');
+		});
+		hopSel.innerHTML = opts.join("");
+	}
+
+	function pwApplyNqdProtoFields(proto, obj, isCreate) {
+		var p = String(proto || "").toLowerCase();
+		window._pwNqdActiveProto = p;
+		var ssRow = document.getElementById("pw_nqd_ss_method_row");
+		var ssSel = document.getElementById("pw_nqd_ss_method");
+		if (ssRow) {
+			if (p === "shadowsocks" || p === "ss") {
+				ssRow.style.display = "";
+				if (ssSel) ssSel.value = (obj && obj.method) || "2022-blake3-aes-128-gcm";
+			} else {
+				ssRow.style.display = "none";
+			}
+		}
+		var httpTlsWrap = document.getElementById("pw_nqd_http_tls_wrap");
+		var httpTlsChk = document.getElementById("pw_nqd_http_tls");
+		if (httpTlsWrap) {
+			if (p === "http") {
+				httpTlsWrap.style.display = "inline-flex";
+				if (httpTlsChk) httpTlsChk.checked = (String((obj && obj.tls) || "") === "1");
+			} else {
+				httpTlsWrap.style.display = "none";
+				if (httpTlsChk) httpTlsChk.checked = false;
+			}
+		}
+
+		window.pwToggleNqdSecretEye(true);
+		var credSpec = pwGetNqdCredSpec(p);
+		window._pwNqdCredSpec = credSpec;
+		var credRow = document.getElementById("pw_nqd_cred_row");
+		var userWrap = document.getElementById("pw_nqd_user_wrap");
+		var secWrap = document.getElementById("pw_nqd_secret_wrap");
+		if (credRow && credSpec) {
+			credRow.style.display = "grid";
+			if (credSpec.mode === "2") {
+				if (userWrap) userWrap.style.display = "";
+				if (secWrap) secWrap.style.gridColumn = "auto";
+				document.getElementById("pw_nqd_user_lbl").textContent = credSpec.userLabel;
+				document.getElementById("pw_nqd_user").value = (obj && obj[credSpec.userField]) || "";
+			} else {
+				if (userWrap) userWrap.style.display = "none";
+				if (secWrap) secWrap.style.gridColumn = "span 2";
+				document.getElementById("pw_nqd_user").value = "";
+			}
+			document.getElementById("pw_nqd_secret_lbl").textContent = credSpec.secretLabel;
+			document.getElementById("pw_nqd_secret").value = (obj && obj[credSpec.secretField]) || "";
+		} else if (credRow) {
+			credRow.style.display = "none";
+			document.getElementById("pw_nqd_user").value = "";
+			document.getElementById("pw_nqd_secret").value = "";
+		}
+
+		var effObj = obj || {};
+		if (isCreate) {
+			effObj = {
+				tls: (p === "trojan" || p === "anytls" || (p === "http" && httpTlsChk && httpTlsChk.checked)) ? "1" : "0",
+				reality: "0"
+			};
+		} else if (p === "http" && httpTlsChk) {
+			effObj = Object.assign({}, obj, { tls: httpTlsChk.checked ? "1" : "0" });
+		}
+		var tlsSpec = pwGetNqdTlsSpec(effObj, p);
+		window._pwNqdTlsActive = tlsSpec.isTls;
+		window._pwNqdRealityActive = tlsSpec.isReality;
+		var origAddr = String((obj && obj.address) || "").trim();
+		window._pwNqdOrigDomain = (!isCreate && tlsSpec.isTls && origAddr && !pwIsIpLiteral(origAddr)) ? origAddr : "";
+		window._pwNqdAutoSniFilled = false;
+		var sniTip = document.getElementById("pw_nqd_sni_auto_tip");
+		if (sniTip) sniTip.style.display = "none";
+		var tlsRow = document.getElementById("pw_nqd_tls_row");
+		var insecWrap = document.getElementById("pw_nqd_insecure_wrap");
+		var sniInp = document.getElementById("pw_nqd_sni");
+		var insecChk = document.getElementById("pw_nqd_insecure");
+		if (tlsRow && tlsSpec.isTls) {
+			tlsRow.style.display = "flex";
+			if (sniInp) {
+				sniInp.value = (obj && obj.tls_serverName) || "";
+				sniInp.placeholder = origAddr || _kwlT("Follows server address when blank");
+			}
+			if (insecWrap) insecWrap.style.display = tlsSpec.isReality ? "none" : "inline-flex";
+			if (insecChk) insecChk.checked = (!tlsSpec.isReality && String((obj && obj.tls_allowInsecure) || "") === "1");
+		} else if (tlsRow) {
+			tlsRow.style.display = "none";
+			if (sniInp) sniInp.value = "";
+			if (insecChk) insecChk.checked = false;
+		}
+	}
+
+	window.pwOnNqdHttpTlsToggle = function() {
+		var isCreate = !!window._pwNqdCreateMode;
+		var obj = (!isCreate && window._pwCurrentNqdId && window._pwNodeByIdMap) ? window._pwNodeByIdMap[window._pwCurrentNqdId] : null;
+		var chk = document.getElementById("pw_nqd_http_tls");
+		var tlsRow = document.getElementById("pw_nqd_tls_row");
+		var insecWrap = document.getElementById("pw_nqd_insecure_wrap");
+		window._pwNqdTlsActive = !!(chk && chk.checked);
+		window._pwNqdRealityActive = false;
+		if (tlsRow) tlsRow.style.display = window._pwNqdTlsActive ? "flex" : "none";
+		if (insecWrap) insecWrap.style.display = "inline-flex";
+		if (!window._pwNqdTlsActive && obj === null) {
+			var sniInp = document.getElementById("pw_nqd_sni");
+			var insecChk = document.getElementById("pw_nqd_insecure");
+			if (sniInp) sniInp.value = "";
+			if (insecChk) insecChk.checked = false;
+		}
+	};
+
+	window.pwSyncNqdCreateProto = function() {
+		if (!window._pwNqdCreateMode) return;
+		var sel = document.getElementById("pw_nqd_create_proto");
+		if (!sel) return;
+		var proto = sel.value || "socks";
+		var selOpt = sel.options && sel.options[sel.selectedIndex];
+		var tier = (selOpt && selOpt.getAttribute && selOpt.getAttribute("data-tier")) || ({"vless":1,"vmess":1,"tuic":1,"wireguard":1,"_urltest":1,"_iface":1,"custom_json":1}[proto] ? "full" : "quick");
+		window._pwNqdCreateTier = tier;
+
+		var epRow = document.getElementById("pw_nqd_endpoint_row");
+		var chainWrap = document.getElementById("pw_nqd_chain_wrap");
+		var fullTip = document.getElementById("pw_nqd_full_proto_tip");
+		var createTools = document.getElementById("pw_nqd_create_tools");
+		var saveBtn = document.getElementById("pw_nqd_save_btn");
+		var addrInp = document.getElementById("pw_nqd_address");
+		var portInp = document.getElementById("pw_nqd_port");
+		var rmkInp = document.getElementById("pw_nqd_remarks");
+
+		// Clean up previous zero-config defaults when switching away from warp/masque
+		if (window._pwNqdAutoEndpointProto && window._pwNqdAutoEndpointProto !== proto) {
+			if (addrInp && (addrInp.value === "engage.cloudflareclient.com" || addrInp.value === "162.159.198.1")) addrInp.value = "";
+			if (portInp && (portInp.value === "2408" || portInp.value === "443")) portInp.value = "";
+			if (rmkInp && (rmkInp.value === "Cloudflare WARP" || rmkInp.value === "Cloudflare MASQUE")) rmkInp.value = "";
+			window._pwNqdAutoEndpointProto = "";
+		}
+
+		if (tier === "full") {
+			if (epRow) epRow.style.display = "none";
+			var ssR = document.getElementById("pw_nqd_ss_method_row"); if (ssR) ssR.style.display = "none";
+			var htW = document.getElementById("pw_nqd_http_tls_wrap"); if (htW) htW.style.display = "none";
+			var crR = document.getElementById("pw_nqd_cred_row"); if (crR) crR.style.display = "none";
+			var tlR = document.getElementById("pw_nqd_tls_row"); if (tlR) tlR.style.display = "none";
+			if (chainWrap) chainWrap.style.display = "none";
+			if (fullTip) fullTip.style.display = "block";
+			if (createTools) createTools.style.display = "none";
+			if (saveBtn) saveBtn.textContent = _kwlT("Next: Full Protocol Settings →");
+			window._pwNqdCredSpec = null;
+			window._pwNqdTlsActive = false;
+		} else {
+			if (epRow) epRow.style.display = "grid";
+			if (fullTip) fullTip.style.display = "none";
+			if (chainWrap) chainWrap.style.display = "flex";
+			if (createTools) createTools.style.display = "inline-flex";
+			if (saveBtn) saveBtn.textContent = _kwlT("Create Node");
+			if (proto === "warp") {
+				if (addrInp && !addrInp.value.trim()) { addrInp.value = "engage.cloudflareclient.com"; window._pwNqdAutoEndpointProto = "warp"; }
+				if (portInp && !portInp.value.trim()) portInp.value = "2408";
+				if (rmkInp && !rmkInp.value.trim()) rmkInp.value = "Cloudflare WARP";
+			} else if (proto === "masque") {
+				if (addrInp && !addrInp.value.trim()) { addrInp.value = "162.159.198.1"; window._pwNqdAutoEndpointProto = "masque"; }
+				if (portInp && !portInp.value.trim()) portInp.value = "443";
+				if (rmkInp && !rmkInp.value.trim()) rmkInp.value = "Cloudflare MASQUE";
+			}
+			pwApplyNqdProtoFields(proto, null, true);
+			window.pwRenderNqdChainTrack();
+		}
+	};
+
+	window.pwOpenNodeCreateDrawer = function(defaultGroup) {
+		if (typeof window.pwSyncNativeTheme === "function") window.pwSyncNativeTheme();
+		window._pwNqdCreateMode = true;
+		window._pwCurrentNqdId = "";
+		window._pwNqdAutoEndpointProto = "";
+		document.getElementById("pw_nqd_id").value = "";
+		document.getElementById("pw_nqd_title").textContent = _kwlT("Add Node");
+		document.getElementById("pw_nqd_proto_pill").style.display = "none";
+		document.getElementById("pw_nqd_create_proto_row").style.display = "";
+		var lockBar = document.getElementById("pw_nqd_lock_bar");
+		if (lockBar) lockBar.style.display = "none";
+
+		document.getElementById("pw_nqd_remarks").value = "";
+		document.getElementById("pw_nqd_group").value = (defaultGroup && defaultGroup !== "default") ? defaultGroup : "default";
+		document.getElementById("pw_nqd_address").value = "";
+		document.getElementById("pw_nqd_port").value = "";
+		document.getElementById("pw_nqd_test_res").style.display = "none";
+
+		var dl = document.getElementById("pw_nqd_group_datalist");
+		if (dl && window._pwNodeGroupsMap) {
+			dl.innerHTML = Object.keys(window._pwNodeGroupsMap).map(function(g) {
+				return '<option value="' + escape_html(g) + '"></option>';
+			}).join("");
+		}
+
+		pwPopulateNqdHopCandidates("", "");
+		var ifInp = document.getElementById("pw_nqd_outbound_iface");
+		if (ifInp) ifInp.value = "";
+		var cmSel = document.getElementById("pw_nqd_chain_mode");
+		if (cmSel) cmSel.value = "";
+		window.pwSyncNqdChainMode();
+
+		var editTools = document.getElementById("pw_nqd_edit_tools");
+		if (editTools) editTools.style.display = "none";
+
+		var cSel = document.getElementById("pw_nqd_create_proto");
+		if (cSel && !cSel.value) cSel.value = "socks";
+		window.pwSyncNqdCreateProto();
+
+		document.getElementById("pw_node_quick_drawer_mask").classList.add("is-open");
+		setTimeout(function() { document.getElementById("pw_nqd_address").focus(); }, 40);
+	};
+
+	window.pwSubmitNqdCreateToFull = function(btn) {
+		var sel = document.getElementById("pw_nqd_create_proto");
+		var proto = (sel && sel.value) || "vless";
+		var rand8 = (Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 6)).slice(0, 8);
+		var draftId = "new_" + rand8;
+		var qp = new URLSearchParams();
+		qp.set("protocol", proto);
+		var rmk = (document.getElementById("pw_nqd_remarks")?.value || "").trim();
+		var grp = (document.getElementById("pw_nqd_group")?.value || "").trim();
+		if (rmk) qp.set("remarks", rmk);
+		if (grp && grp.toLowerCase() !== "default") qp.set("group", grp);
+		if (window._pwNqdCreateTier === "quick") {
+			var addr = (document.getElementById("pw_nqd_address")?.value || "").trim();
+			var port = (document.getElementById("pw_nqd_port")?.value || "").trim();
+			if (addr) qp.set("address", addr);
+			if (port) qp.set("port", port);
+			var extra = {};
+			pwAppendNqdExtraFields(extra, false);
+			["method", "tls", "tls_serverName", "tls_allowInsecure"].forEach(function(k) {
+				if (extra[k]) qp.set(k, String(extra[k]));
+			});
+			var secretFields = {};
+			["username", "password", "uuid", "hysteria2_auth_password"].forEach(function(sk) {
+				if (extra[sk]) secretFields[sk] = String(extra[sk]);
+			});
+			if (Object.keys(secretFields).length > 0 && window.sessionStorage) {
+				try {
+					sessionStorage.setItem("kwl_seed_" + draftId, JSON.stringify({ ts: Date.now(), fields: secretFields }));
+				} catch (e) {}
+			}
+		}
+		window.pwSaveNodeListReturnState && window.pwSaveNodeListReturnState(draftId);
+		window.location.href = '' + __KWL_C_node_list_node_list_3.V.url_node_config + '/' + encodeURIComponent(draftId) + '?' + qp.toString();
+	};
+
+	function pwAppendNqdExtraFields(target, isFormData) {
+		var spec = window._pwNqdCredSpec;
+		var p = String(window._pwNqdActiveProto || "");
+		var put = function(k, v) {
+			if (isFormData) target.append(k, v);
+			else target[k] = v;
+		};
+		if (window._pwNqdCreateMode && p) {
+			put("type", "sing-box");
+			put("protocol", p);
+			if (p === "trojan" || p === "anytls") put("tls", "1");
+			else if (p === "masque") put("masque_network", "h3");
+		}
+		if (p === "shadowsocks" || p === "ss") {
+			put("method", (document.getElementById("pw_nqd_ss_method")?.value || "2022-blake3-aes-128-gcm"));
+		}
+		if (p === "http") {
+			put("tls", document.getElementById("pw_nqd_http_tls")?.checked ? "1" : "0");
+		}
+		if (spec) {
+			if (spec.mode === "2" && spec.userField) {
+				put(spec.userField, (document.getElementById("pw_nqd_user")?.value || "").trim());
+			}
+			if (spec.secretField) {
+				put(spec.secretField, (document.getElementById("pw_nqd_secret")?.value || "").trim());
+			}
+		}
+		if (window._pwNqdTlsActive) {
+			var sniVal = (document.getElementById("pw_nqd_sni")?.value || "").trim();
+			put("tls_serverName", sniVal);
+			if (!window._pwNqdRealityActive) {
+				put("tls_allowInsecure", document.getElementById("pw_nqd_insecure")?.checked ? "1" : "0");
+			}
+			// For live pre-save self-test draft: preserve original domain in WS/HTTPUpgrade/XHTTP Host if blank!
+			if (!isFormData && window._pwNqdOrigDomain && sniVal === window._pwNqdOrigDomain) {
+				var curObj = window._pwNodeByIdMap && window._pwNodeByIdMap[window._pwCurrentNqdId];
+				var curAddr = (document.getElementById("pw_nqd_address")?.value || "").trim();
+				if (curObj && curAddr && curAddr !== window._pwNqdOrigDomain) {
+					var tr = String(curObj.transport || "");
+					if (tr === "ws" && !curObj.ws_host) put("ws_host", window._pwNqdOrigDomain);
+					else if (tr === "httpupgrade" && !curObj.httpupgrade_host) put("httpupgrade_host", window._pwNqdOrigDomain);
+					else if (tr === "xhttp" && !curObj.xhttp_host) put("xhttp_host", window._pwNqdOrigDomain);
+				}
+			}
+		}
+	}
+
 	window.pwOpenNodeQuickDrawer = function(nid) {
 		var obj = window._pwNodeByIdMap && window._pwNodeByIdMap[nid];
 		if (!obj) {
@@ -309,15 +720,27 @@ window.pwCloseNodeJsonModal = function() {
 			return;
 		}
 		if (typeof window.pwSyncNativeTheme === "function") window.pwSyncNativeTheme();
+		window._pwNqdCreateMode = false;
 		window._pwCurrentNqdId = nid;
 		document.getElementById("pw_nqd_id").value = nid;
+		document.getElementById("pw_nqd_create_proto_row").style.display = "none";
+		document.getElementById("pw_nqd_full_proto_tip").style.display = "none";
+		document.getElementById("pw_nqd_endpoint_row").style.display = "grid";
+		var editTools = document.getElementById("pw_nqd_edit_tools");
+		if (editTools) editTools.style.display = "inline-flex";
+		var createTools = document.getElementById("pw_nqd_create_tools");
+		if (createTools) createTools.style.display = "none";
+		var saveBtn = document.getElementById("pw_nqd_save_btn");
+		if (saveBtn) saveBtn.textContent = _kwlT("Save");
 		if (typeof window.pwSaveNodeListReturnState === "function") {
 			try { window.pwSaveNodeListReturnState(nid); } catch (e) {}
 		}
 		var fullLink = document.getElementById("pw_nqd_full_link");
 		if (fullLink) fullLink.href = '' + __KWL_C_node_list_node_list_3.V.url_node_config + '/' + encodeURIComponent(nid);
 		document.getElementById("pw_nqd_title").textContent = "" + _kwlT("Quick Edit Node") + " · " + (obj.remarks || nid);
-		document.getElementById("pw_nqd_proto_pill").innerHTML = '<span class="pw-pill pw-pill-blue">' + escape_html((obj.type || "") + " · " + proto.toUpperCase()) + '</span>';
+		var pillEl = document.getElementById("pw_nqd_proto_pill");
+		pillEl.style.display = "flex";
+		pillEl.innerHTML = '<span class="pw-pill pw-pill-blue">' + escape_html((obj.type || "") + " · " + proto.toUpperCase()) + '</span>';
 		var lockBar = document.getElementById("pw_nqd_lock_bar");
 		var lockMeta = (window._pwNodeOverviewMeta && window._pwNodeOverviewMeta.locked && window._pwNodeOverviewMeta.locked[nid]) || obj.user_edited || "";
 		if (lockBar) {
@@ -332,9 +755,9 @@ window.pwCloseNodeJsonModal = function() {
 		document.getElementById("pw_nqd_group").value = (obj.group && obj.group !== "default") ? obj.group : "default";
 		document.getElementById("pw_nqd_address").value = obj.address || "";
 		document.getElementById("pw_nqd_port").value = obj.port || "";
-		var ovInp = document.getElementById("pw_nqd_ov_addr");
-		if (ovInp) ovInp.value = obj.override_address || "";
 		document.getElementById("pw_nqd_test_res").style.display = "none";
+
+		pwApplyNqdProtoFields(proto, obj, false);
 
 		// Populate group datalist
 		var dl = document.getElementById("pw_nqd_group_datalist");
@@ -349,63 +772,11 @@ window.pwCloseNodeJsonModal = function() {
 		var chainWrap = document.getElementById("pw_nqd_chain_wrap");
 		if (coreType === "sing-box") {
 			chainWrap.style.display = "flex";
-			var hopSel = document.getElementById("pw_nqd_hop_node");
-			var opts = ['<option value="">-- ' + _kwlT("Please choose") + ' --</option>'];
 			var curHop = (obj.chain_proxy === "1") ? (obj.preproxy_node || "") : ((obj.chain_proxy === "2") ? (obj.to_node || "") : "");
-			var referencedAsHopBy = null;
-			Object.keys(window._pwNodeByIdMap || {}).forEach(function(oid) {
-				if (oid === nid) return;
-				var on = window._pwNodeByIdMap[oid];
-				if (!on) return;
-				var oref = (on.chain_proxy === "1") ? on.preproxy_node : ((on.chain_proxy === "2") ? on.to_node : "");
-				if (oref === nid) referencedAsHopBy = on.remarks || oid;
-			});
-			Object.keys(window._pwNodeByIdMap || {}).forEach(function(cid) {
-				if (cid === nid) return;
-				var cn = window._pwNodeByIdMap[cid];
-				if (!cn) return;
-				var cnProto = String(cn.protocol || "");
-				var isUt = (cnProto === "_urltest");
-				if (cnProto.indexOf("_") === 0 && !isUt) return;
-				if (!isUt && String(cn.type || "") !== coreType && cid !== curHop) return;
-				var gLbl = isUt ? "[URLTest] " : ((cn.group && cn.group !== "") ? ("[" + cn.group + "] ") : "");
-				var cnHop = (cn.chain_proxy === "1") ? cn.preproxy_node : ((cn.chain_proxy === "2") ? cn.to_node : "");
-				var utSelfCycle = false;
-				var utMemberChained = false;
-				if (isUt) {
-					var mArr = Array.isArray(cn.urltest_node) ? cn.urltest_node : (cn.urltest_node ? String(cn.urltest_node).split(/\s+/) : []);
-					for (var mi = 0; mi < mArr.length; mi++) {
-						if (mArr[mi] === nid) { utSelfCycle = true; break; }
-						var mn = window._pwNodeByIdMap[mArr[mi]];
-						if (mn && (mn.chain_proxy === "1" || mn.chain_proxy === "2")) utMemberChained = true;
-					}
-				}
-				var isBlocked = utSelfCycle || utMemberChained || (cnHop && cnHop !== "") || (referencedAsHopBy !== null);
-				var suffixWarn = "";
-				if (utSelfCycle) suffixWarn = " (⚠ " + _kwlT("Cycle: Includes This Node") + ")";
-				else if (utMemberChained) suffixWarn = " (⚠ " + _kwlT("Member Already Chained") + ")";
-				else if (cnHop === nid) suffixWarn = " (⚠ " + _kwlT("Cycle") + ")";
-				else if (cnHop) suffixWarn = " (⚠ " + _kwlT("Already Chained") + ")";
-				else if (referencedAsHopBy) suffixWarn = " (⚠ " + _kwlT("Used as Hop") + ")";
-				var selAttr = (cid === curHop) ? ' selected="selected"' : '';
-				var disAttr = (isBlocked && cid !== curHop) ? ' disabled="disabled"' : '';
-				var extraUtAttr = isUt ? (' data-is-ut="1" data-ut-cycle="' + ((isBlocked && cid !== curHop) ? "1" : "0") + '"') : '';
-				var shieldPfx = isUt ? '⚡ ' : ((cnProto === 'warp' || cnProto === 'masque') ? '🛡 ' : '');
-				opts.push('<option value="' + escape_html(cid) + '"' + selAttr + disAttr + extraUtAttr + '>' + escape_html(shieldPfx + gLbl + (cn.remarks || cid) + suffixWarn) + '</option>');
-			});
-			hopSel.innerHTML = opts.join("");
+			pwPopulateNqdHopCandidates(nid, curHop);
+			var ifInp = document.getElementById("pw_nqd_outbound_iface");
+			if (ifInp) ifInp.value = obj.outbound_iface || "";
 			var cmSel = document.getElementById("pw_nqd_chain_mode");
-			var opt3 = cmSel.querySelector('option[value="3"]');
-			if (obj.chain_proxy === "3") {
-				if (!opt3) {
-					opt3 = document.createElement("option");
-					opt3.value = "3";
-					cmSel.appendChild(opt3);
-				}
-				opt3.textContent = "" + _kwlT("Outbound Interface") + "" + (obj.outbound_iface ? (" (" + obj.outbound_iface + ")") : "");
-			} else if (opt3) {
-				opt3.remove();
-			}
 			cmSel.value = (obj.chain_proxy === "1" || obj.chain_proxy === "2" || obj.chain_proxy === "3" || obj.chain_proxy === "warp") ? obj.chain_proxy : "";
 			window.pwSyncNqdChainMode();
 		} else {
@@ -520,21 +891,23 @@ window.pwCloseNodeJsonModal = function() {
 	window.pwRunDrawerChainTest = function(btn) {
 		var nid = document.getElementById("pw_nqd_id").value;
 		var box = document.getElementById("pw_nqd_test_res");
-		if (!nid || !box) return;
+		if ((!nid && !window._pwNqdCreateMode) || !box) return;
 		if (btn) btn.disabled = true;
 		box.style.display = "block";
 		box.innerHTML = '<span style="opacity:0.8;">⏳ ' + _kwlT("Spinning up isolated test instance to verify Alone vs. Chain dual-hop matrix & exit IP...") + '</span>';
 		var cm = document.getElementById("pw_nqd_chain_mode").value;
 		var hop = document.getElementById("pw_nqd_hop_node").value;
+		var outIf = (document.getElementById("pw_nqd_outbound_iface")?.value || "").trim();
 		var draft = {
 			remarks: document.getElementById("pw_nqd_remarks").value.trim(),
 			address: document.getElementById("pw_nqd_address").value.trim(),
-			override_address: (document.getElementById("pw_nqd_ov_addr")?.value || "").trim(),
 			port: document.getElementById("pw_nqd_port").value.trim(),
 			chain_proxy: cm,
 			preproxy_node: (cm === "1") ? hop : "",
-			to_node: (cm === "2") ? hop : ""
+			to_node: (cm === "2") ? hop : "",
+			outbound_iface: (cm === "3") ? outIf : ""
 		};
+		pwAppendNqdExtraFields(draft, false);
 		var fd = new FormData();
 		fd.append("id", nid);
 		fd.append("draft", JSON.stringify(draft));
@@ -572,20 +945,27 @@ window.pwCloseNodeJsonModal = function() {
 	};
 
 	window.pwSaveNodeQuickDrawer = function(btn) {
+		var isCreate = !!window._pwNqdCreateMode;
+		if (isCreate && window._pwNqdCreateTier === "full") {
+			window.pwSubmitNqdCreateToFull(btn);
+			return;
+		}
 		var nid = document.getElementById("pw_nqd_id").value;
-		if (!nid) return;
+		if (!isCreate && !nid) return;
 		var cm = document.getElementById("pw_nqd_chain_mode").value;
 		var hop = document.getElementById("pw_nqd_hop_node").value;
 		var fd = new FormData();
-		fd.append("id", nid);
+		if (isCreate) fd.append("create", "1");
+		else fd.append("id", nid);
 		fd.append("remarks", document.getElementById("pw_nqd_remarks").value.trim());
 		fd.append("group", document.getElementById("pw_nqd_group").value.trim());
 		fd.append("address", document.getElementById("pw_nqd_address").value.trim());
-		fd.append("override_address", (document.getElementById("pw_nqd_ov_addr")?.value || "").trim());
 		fd.append("port", document.getElementById("pw_nqd_port").value.trim());
 		fd.append("chain_proxy", cm);
 		if (cm === "1") fd.append("preproxy_node", hop);
 		if (cm === "2") fd.append("to_node", hop);
+		if (cm === "3") fd.append("outbound_iface", (document.getElementById("pw_nqd_outbound_iface")?.value || "").trim());
+		pwAppendNqdExtraFields(fd, true);
 		if (btn) btn.disabled = true;
 		fetch('' + __KWL_C_node_list_node_list_3.V.url_save_node_quick + '', { method: "POST", body: fd })
 			.then(function(r) { return r.json(); })
@@ -606,10 +986,13 @@ window.pwCloseNodeJsonModal = function() {
 					window.pwMarkServiceReloading(6);
 				}
 				if (window.pwToast) {
-					window.pwToast(res.reloading ? "" + _kwlT("Node updated & reloading active core smoothly…") + "" : "" + _kwlT("Node updated.") + "", "ok");
+					var tMsg = res.created ? ("" + _kwlT("Node created.") + "") : (res.reloading ? "" + _kwlT("Node updated & reloading active core smoothly…") + "" : "" + _kwlT("Node updated.") + "");
+					window.pwToast(tMsg, "ok");
 				}
-				window.pwSaveNodeListReturnState(nid);
+				if (typeof window.pwBumpStateRev === "function") window.pwBumpStateRev();
+				window.pwSaveNodeListReturnState(res.id || nid);
 				window.pwRefreshNodeListInPlace(res.group);
+				if (res.created && typeof window.pwLoadNodeOverview === "function") window.pwLoadNodeOverview(true);
 			})
 			.catch(function() { if (window.pwToast) window.pwToast("" + _kwlT("Network Error") + "", "err"); })
 			.finally(function() { if (btn) btn.disabled = false; });

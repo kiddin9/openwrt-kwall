@@ -1068,7 +1068,7 @@ local function build_two_pass_redactor()
 	end
 
 	local NODE_SECRET_FIELDS = {
-		"address", "download_address", "override_address", "remarks", "uuid", "password", "username",
+		"address", "download_address", "remarks", "uuid", "password", "username",
 		"tls_serverName", "reality_publicKey", "reality_shortId", "ws_host", "ws_path",
 		"http_host", "http_path", "h2_host", "h2_path", "grpc_serviceName",
 		"xhttp_host", "xhttp_path", "wireguard_public_key", "wireguard_private_key",

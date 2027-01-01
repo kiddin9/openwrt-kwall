@@ -993,30 +993,6 @@ local function _gen_outbound_impl(flag, node, tag, proxy_table)
 			tag = tag .. ":" .. remarks
 		end
 
-		local ov_addr = api.trim(tostring(node.override_address or "")):gsub("^%[", ""):gsub("%]$", "")
-		local ov_port = tonumber(node.override_port)
-		if ov_addr ~= "" and node.type == "sing-box" then
-			local orig_host = api.trim(tostring(node.address or ""))
-			if orig_host ~= "" and not api.is_ip(orig_host) then
-				if (node.tls == "1" or node.reality == "1") and api.trim(tostring(node.tls_serverName or "")) == "" then
-					node.tls_serverName = orig_host
-				end
-				if node.transport == "ws" and api.trim(tostring(node.ws_host or "")) == "" then
-					node.ws_host = orig_host
-				elseif node.transport == "httpupgrade" and api.trim(tostring(node.httpupgrade_host or "")) == "" then
-					node.httpupgrade_host = orig_host
-				elseif node.transport == "http" and ((type(node.http_host) == "table" and #node.http_host == 0) or (type(node.http_host) ~= "table" and api.trim(tostring(node.http_host or "")) == "")) then
-					node.http_host = { orig_host }
-				elseif node.transport == "xhttp" and api.trim(tostring(node.xhttp_host or "")) == "" then
-					node.xhttp_host = orig_host
-				end
-			end
-			node.address = ov_addr
-			if ov_port and ov_port >= 1 and ov_port <= 65535 then
-				node.port = tostring(ov_port)
-			end
-		end
-
 		node.address = (node.address or ""):lower()
 
 		result = {
@@ -3517,7 +3493,6 @@ function gen_config(var)
 				api.uci_foreach_c("nodes", function(nd)
 					add_vps_dom(nd.address)
 					add_vps_dom(nd.download_address)
-					add_vps_dom(nd.override_address)
 				end)
 				table.sort(domain)
 				if #domain > 0 then

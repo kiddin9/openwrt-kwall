@@ -77,6 +77,136 @@ local function _migrate_legacy_configs_impl(custom_uci, custom_cfg_name, custom_
 			cur:delete(cfg, sid, "hysteria2_obfs_password")
 			client_changed = true
 		end
+		if s.override_address ~= nil or s.override_port ~= nil then
+			local ov_addr = trim(tostring(s.override_address or "")):gsub("^%[", ""):gsub("%]$", "")
+			local ov_port = tonumber(s.override_port)
+			local proto = tostring(s.protocol or "")
+			local is_sub = (tostring(s.add_mode or "0") == "2")
+			local locked = is_sub and parse_user_edited_set(s.user_edited) or nil
+			local orig = (is_sub and s.sub_orig and jsonc.parse(s.sub_orig)) or nil
+			if is_sub and type(orig) ~= "table" then orig = {} end
+			local function lock_mig_field(fk, old_v)
+				if not is_sub then return end
+				if orig[fk] == nil then
+					orig[fk] = (old_v ~= nil and old_v ~= "") and old_v or "__nil__"
+				end
+				locked[fk] = true
+			end
+			if ov_addr ~= "" and proto:sub(1, 1) ~= "_" then
+				local orig_host = trim(tostring(s.address or ""))
+				if orig_host ~= "" and not is_ip(orig_host) then
+					if (s.tls == "1" or s.reality == "1") and trim(tostring(s.tls_serverName or "")) == "" then
+						cur:set(cfg, sid, "tls_serverName", orig_host)
+						lock_mig_field("tls_serverName", "")
+					end
+					if s.transport == "ws" and trim(tostring(s.ws_host or "")) == "" then
+						cur:set(cfg, sid, "ws_host", orig_host)
+						lock_mig_field("ws_host", "")
+					elseif s.transport == "httpupgrade" and trim(tostring(s.httpupgrade_host or "")) == "" then
+						cur:set(cfg, sid, "httpupgrade_host", orig_host)
+						lock_mig_field("httpupgrade_host", "")
+					elseif s.transport == "http" and ((type(s.http_host) == "table" and #s.http_host == 0) or (type(s.http_host) ~= "table" and trim(tostring(s.http_host or "")) == "")) then
+						cur:set_list(cfg, sid, "http_host", { orig_host })
+						lock_mig_field("http_host", "")
+					elseif s.transport == "xhttp" and trim(tostring(s.xhttp_host or "")) == "" then
+						cur:set(cfg, sid, "xhttp_host", orig_host)
+						lock_mig_field("xhttp_host", "")
+					end
+				end
+				if ov_addr ~= orig_host then
+					cur:set(cfg, sid, "address", ov_addr)
+					lock_mig_field("address", orig_host)
+				end
+				if ov_port and ov_port >= 1 and ov_port <= 65535 and tostring(ov_port) ~= tostring(s.port or "") then
+					local old_p = tostring(s.port or "")
+					cur:set(cfg, sid, "port", tostring(ov_port))
+					lock_mig_field("port", old_p)
+				end
+			end
+			if is_sub and locked then
+				locked["override_address"] = nil
+				locked["override_port"] = nil
+				orig["override_address"] = nil
+				orig["override_port"] = nil
+				local lstr = format_user_edited_str(locked)
+				if lstr ~= "" then
+					cur:set(cfg, sid, "user_edited", lstr)
+					cur:set(cfg, sid, "sub_orig", jsonc.stringify(orig))
+				else
+					cur:delete(cfg, sid, "user_edited")
+					cur:delete(cfg, sid, "sub_orig")
+				end
+			end
+			cur:delete(cfg, sid, "override_address")
+			cur:delete(cfg, sid, "override_port")
+			client_changed = true
+			mig_nodes = mig_nodes + 1
+		end
+		if s.override_address ~= nil or s.override_port ~= nil then
+			local ov_addr = trim(tostring(s.override_address or "")):gsub("^%[", ""):gsub("%]$", "")
+			local ov_port = tonumber(s.override_port)
+			local proto = tostring(s.protocol or "")
+			local is_sub = (tostring(s.add_mode or "0") == "2")
+			local locked = is_sub and parse_user_edited_set(s.user_edited) or nil
+			local orig = (is_sub and s.sub_orig and jsonc.parse(s.sub_orig)) or nil
+			if is_sub and type(orig) ~= "table" then orig = {} end
+			local function lock_mig_field(fk, old_v)
+				if not is_sub then return end
+				if orig[fk] == nil then
+					orig[fk] = (old_v ~= nil and old_v ~= "") and old_v or "__nil__"
+				end
+				locked[fk] = true
+			end
+			if ov_addr ~= "" and proto:sub(1, 1) ~= "_" then
+				local orig_host = trim(tostring(s.address or ""))
+				if orig_host ~= "" and not is_ip(orig_host) then
+					if (s.tls == "1" or s.reality == "1") and trim(tostring(s.tls_serverName or "")) == "" then
+						cur:set(cfg, sid, "tls_serverName", orig_host)
+						lock_mig_field("tls_serverName", "")
+					end
+					if s.transport == "ws" and trim(tostring(s.ws_host or "")) == "" then
+						cur:set(cfg, sid, "ws_host", orig_host)
+						lock_mig_field("ws_host", "")
+					elseif s.transport == "httpupgrade" and trim(tostring(s.httpupgrade_host or "")) == "" then
+						cur:set(cfg, sid, "httpupgrade_host", orig_host)
+						lock_mig_field("httpupgrade_host", "")
+					elseif s.transport == "http" and ((type(s.http_host) == "table" and #s.http_host == 0) or (type(s.http_host) ~= "table" and trim(tostring(s.http_host or "")) == "")) then
+						cur:set_list(cfg, sid, "http_host", { orig_host })
+						lock_mig_field("http_host", "")
+					elseif s.transport == "xhttp" and trim(tostring(s.xhttp_host or "")) == "" then
+						cur:set(cfg, sid, "xhttp_host", orig_host)
+						lock_mig_field("xhttp_host", "")
+					end
+				end
+				if ov_addr ~= orig_host then
+					cur:set(cfg, sid, "address", ov_addr)
+					lock_mig_field("address", orig_host)
+				end
+				if ov_port and ov_port >= 1 and ov_port <= 65535 and tostring(ov_port) ~= tostring(s.port or "") then
+					local old_p = tostring(s.port or "")
+					cur:set(cfg, sid, "port", tostring(ov_port))
+					lock_mig_field("port", old_p)
+				end
+			end
+			if is_sub and locked then
+				locked["override_address"] = nil
+				locked["override_port"] = nil
+				orig["override_address"] = nil
+				orig["override_port"] = nil
+				local lstr = format_user_edited_str(locked)
+				if lstr ~= "" then
+					cur:set(cfg, sid, "user_edited", lstr)
+					cur:set(cfg, sid, "sub_orig", jsonc.stringify(orig))
+				else
+					cur:delete(cfg, sid, "user_edited")
+					cur:delete(cfg, sid, "sub_orig")
+				end
+			end
+			cur:delete(cfg, sid, "override_address")
+			cur:delete(cfg, sid, "override_port")
+			client_changed = true
+			mig_nodes = mig_nodes + 1
+		end
 		for _, obs_k in ipairs({
 			"alter_id", "global_padding", "authenticated_length",
 			"plugin_enabled", "plugin", "plugin_opts",

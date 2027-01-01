@@ -1269,7 +1269,7 @@ filter_vps_addr() {
 }
 
 filter_vpsip() {
-	local vps_addrs=$(uci -q show $CONFIG 2>/dev/null | grep -E "(\.address=|\.download_address=|\.override_address=)" | cut -d "'" -f 2 | sed 's/^\[//; s/\]$//' | grep -Ev "$EXCLUDE_VPSIP")
+	local vps_addrs=$(uci -q show $CONFIG 2>/dev/null | grep -E "(\.address=|\.download_address=)" | cut -d "'" -f 2 | sed 's/^\[//; s/\]$//' | grep -Ev "$EXCLUDE_VPSIP")
 	local ipv4_addrs=$(echo "$vps_addrs" | grep -E "^(${IPv4_REGEX})$")
 	[ -n "$ipv4_addrs" ] && {
 		echo "$ipv4_addrs" | insert_nftset $NFTSET_VPS
@@ -2214,7 +2214,7 @@ add_firewall_rule() {
 
 	if [ "$bypass_node" != "0" ]; then
 		(
-			filter_vps_addr $(config_n_get $NODE address) $(config_n_get $NODE download_address) $(config_n_get $NODE override_address)
+			filter_vps_addr $(config_n_get $NODE address) $(config_n_get $NODE download_address)
 			filter_direct_node_list
 			[ -d "$TMP_PATH" ] && gen_include 2>/dev/null || true
 		) </dev/null >/dev/null 2>&1 &
@@ -2606,7 +2606,7 @@ nft_enter_reload_guard() {
 		local _ldns_ip="${LOCAL_DNS%%[#:]*}"
 		printf '%s' "$_ldns_ip" | grep -Eq "^(${IPv4_REGEX})$" && echo "$_ldns_ip"
 		local _cand_h
-		for _cand_h in "$(config_n_get "$g_node" address)" "$(config_n_get "$g_node" download_address)" "$(config_n_get "$g_node" override_address)"; do
+		for _cand_h in "$(config_n_get "$g_node" address)" "$(config_n_get "$g_node" download_address)"; do
 			_cand_h="${_cand_h#[}"; _cand_h="${_cand_h%]}"
 			printf '%s' "$_cand_h" | grep -Eq "^(${IPv4_REGEX})$" && echo "$_cand_h"
 		done
@@ -2617,7 +2617,7 @@ nft_enter_reload_guard() {
 		echo "fd7a:115c:a1e0::53"
 		[ -n "${ISP_DNS6:-}" ] && printf '%s\n' $ISP_DNS6
 		local _cand_h6
-		for _cand_h6 in "$(config_n_get "$g_node" address)" "$(config_n_get "$g_node" download_address)" "$(config_n_get "$g_node" override_address)"; do
+		for _cand_h6 in "$(config_n_get "$g_node" address)" "$(config_n_get "$g_node" download_address)"; do
 			_cand_h6="${_cand_h6#[}"; _cand_h6="${_cand_h6%]}"
 			printf '%s' "$_cand_h6" | grep -Eq "^(${IPv6_REGEX})$" && echo "$_cand_h6"
 		done

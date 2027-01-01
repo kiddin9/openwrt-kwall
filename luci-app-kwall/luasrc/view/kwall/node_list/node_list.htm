@@ -8,7 +8,25 @@ local global_enabled = map:get("@global[0]", "enabled") == "1"
 local cur_global_node = map:get("@global[0]", "node") or ""
 local is_shunt_active = (cur_global_node ~= "" and map:get(cur_global_node, "protocol") == "_shunt")
 local saved_nl_view = map:get("@global_other[0]", "node_list_view")
-local init_nl_view_mode = (saved_nl_view == "table") and "table" or "grid" 
+local init_nl_view_mode = (saved_nl_view == "table") and "table" or "grid"
+local _sb_tags = api.get_singbox_tags and api.get_singbox_tags() or ""
+local _sb_ok, _sb_ver = api.check_singbox_version()
+local _is_sb_ext = api.is_singbox_extended and api.is_singbox_extended(_sb_ver) or false
+local _has_quic = (_sb_tags == "") or (_sb_tags:find("with_quic") ~= nil)
+local _has_wg = (_sb_tags == "") or (_sb_tags:find("with_wireguard") ~= nil)
+local _has_masque = _is_sb_ext and ((_sb_tags == "") or (_sb_tags:find("with_masque") ~= nil))
+local _sb_tags = api.get_singbox_tags and api.get_singbox_tags() or ""
+local _sb_ok, _sb_ver = api.check_singbox_version()
+local _is_sb_ext = api.is_singbox_extended and api.is_singbox_extended(_sb_ver) or false
+local _has_quic = (_sb_tags == "") or (_sb_tags:find("with_quic") ~= nil)
+local _has_wg = (_sb_tags == "") or (_sb_tags:find("with_wireguard") ~= nil)
+local _has_masque = _is_sb_ext and ((_sb_tags == "") or (_sb_tags:find("with_masque") ~= nil))
+local _sb_tags = api.get_singbox_tags and api.get_singbox_tags() or ""
+local _sb_ok, _sb_ver = api.check_singbox_version()
+local _is_sb_ext = api.is_singbox_extended and api.is_singbox_extended(_sb_ver) or false
+local _has_quic = (_sb_tags == "") or (_sb_tags:find("with_quic") ~= nil)
+local _has_wg = (_sb_tags == "") or (_sb_tags:find("with_wireguard") ~= nil)
+local _has_masque = _is_sb_ext and ((_sb_tags == "") or (_sb_tags:find("with_masque") ~= nil)) 
 local shunt_modal_state = {
 	is_shunt_active = is_shunt_active,
 	shunt_id = "simpleshunt",
@@ -220,7 +238,7 @@ end -%>
 		</table>
 		<input type="hidden" name="group.order.{{group}}">
 		<div class="cbi-section-create cbi-tblsection-create">
-			<input class="btn cbi-button cbi-button-add" type="button" value="<%:Add%>" onclick="node_action('add')">
+			<input class="btn cbi-button cbi-button-add" type="button" value="<%:Add%>" onclick="node_action('add', '{{group}}')">
 		</div>
 	</div>
 </script>
@@ -289,7 +307,7 @@ end -%>
 
 <% do
 	local _kj = require('luci.jsonc').stringify
-	local _ki = (_kj({ ["Error"] = translate("Error"), ["Added to Favorites"] = translate("Added to Favorites"), ["Removed from Favorites"] = translate("Removed from Favorites"), ["Network Error"] = translate("Network Error"), ["Interface"] = translate("Interface"), ["Chain Flow"] = translate("Chain Flow"), ["Preproxy Missing"] = translate("Preproxy Missing"), ["Landing Missing"] = translate("Landing Missing"), ["Override Dial Address (Keep Original SNI)"] = translate("Override Dial Address (Keep Original SNI)"), ["Star / Unstar favorite node"] = translate("Star / Unstar favorite node"), ["Timeout"] = translate("Timeout"), ["Test"] = translate("Test"), ["HTTP request latency, for reference only"] = translate("HTTP request latency, for reference only"), ["URL Test"] = translate("URL Test"), ["UDP/QUIC protocol (no TCP port); click to run real tunnel URL test"] = translate("UDP/QUIC protocol (no TCP port); click to run real tunnel URL test"), ["handshake latency"] = translate("handshake latency"), ["Click to retest"] = translate("Click to retest"), ["Cached test result"] = translate("Cached test result"), ["Local edits locked across subscription updates"] = translate("Local edits locked across subscription updates"), ["Locked"] = translate("Locked"), ["Measured exit region differs from node remark"] = translate("Measured exit region differs from node remark"), ["Exit"] = translate("Exit"), ["Protocol or subscription disables UDP relay (udp-relay=false / HTTP-only); configure fallback in Forwarding Settings"] = translate("Protocol or subscription disables UDP relay (udp-relay=false / HTTP-only); configure fallback in Forwarding Settings"), ["Stalled"] = translate("Stalled"), ["Handshake succeeded, but 32KB payload transfer stalled"] = translate("Handshake succeeded, but 32KB payload transfer stalled"), ["VLESS XTLS-Vision conflicts with Multiplex; Mux is auto-bypassed at runtime"] = translate("VLESS XTLS-Vision conflicts with Multiplex; Mux is auto-bypassed at runtime"), ["Plaintext"] = translate("Plaintext"), ["Unencrypted plaintext node on public address (traffic visible to ISP)"] = translate("Unencrypted plaintext node on public address (traffic visible to ISP)"), ["Insecure TLS"] = translate("Insecure TLS"), ["TLS certificate verification skipped (allowInsecure=1 without pinSHA256)"] = translate("TLS certificate verification skipped (allowInsecure=1 without pinSHA256)"), ["Restricted"] = translate("Restricted"), ["Unlock check failed"] = translate("Unlock check failed"), ["No platform unlocked / Timed out"] = translate("No platform unlocked / Timed out"), ["Showing"] = translate("Showing"), ["nodes"] = translate("nodes"), ["Load"] = translate("Load"), ["Show All"] = translate("Show All"), ["default"] = translate("default"), ["No proxy nodes imported yet"] = translate("No proxy nodes imported yet"), ["Click \"Add the node via the link\" above to paste a subscription URL, share links, or Clash YAML, or go to"] = translate("Click \"Add the node via the link\" above to paste a subscription URL, share links, or Clash YAML, or go to"), ["Node Subscribe"] = translate("Node Subscribe") })):gsub('</', '<\\/')
+	local _ki = (_kj({ ["Error"] = translate("Error"), ["Added to Favorites"] = translate("Added to Favorites"), ["Removed from Favorites"] = translate("Removed from Favorites"), ["Network Error"] = translate("Network Error"), ["Interface"] = translate("Interface"), ["Chain Flow"] = translate("Chain Flow"), ["Preproxy Missing"] = translate("Preproxy Missing"), ["Landing Missing"] = translate("Landing Missing"), ["Star / Unstar favorite node"] = translate("Star / Unstar favorite node"), ["Timeout"] = translate("Timeout"), ["Test"] = translate("Test"), ["HTTP request latency, for reference only"] = translate("HTTP request latency, for reference only"), ["URL Test"] = translate("URL Test"), ["UDP/QUIC protocol (no TCP port); click to run real tunnel URL test"] = translate("UDP/QUIC protocol (no TCP port); click to run real tunnel URL test"), ["handshake latency"] = translate("handshake latency"), ["Click to retest"] = translate("Click to retest"), ["Cached test result"] = translate("Cached test result"), ["Local edits locked across subscription updates"] = translate("Local edits locked across subscription updates"), ["Locked"] = translate("Locked"), ["Measured exit region differs from node remark"] = translate("Measured exit region differs from node remark"), ["Exit"] = translate("Exit"), ["Protocol or subscription disables UDP relay (udp-relay=false / HTTP-only); configure fallback in Forwarding Settings"] = translate("Protocol or subscription disables UDP relay (udp-relay=false / HTTP-only); configure fallback in Forwarding Settings"), ["Stalled"] = translate("Stalled"), ["Handshake succeeded, but 32KB payload transfer stalled"] = translate("Handshake succeeded, but 32KB payload transfer stalled"), ["VLESS XTLS-Vision conflicts with Multiplex; Mux is auto-bypassed at runtime"] = translate("VLESS XTLS-Vision conflicts with Multiplex; Mux is auto-bypassed at runtime"), ["Plaintext"] = translate("Plaintext"), ["Unencrypted plaintext node on public address (traffic visible to ISP)"] = translate("Unencrypted plaintext node on public address (traffic visible to ISP)"), ["Insecure TLS"] = translate("Insecure TLS"), ["TLS certificate verification skipped (allowInsecure=1 without pinSHA256)"] = translate("TLS certificate verification skipped (allowInsecure=1 without pinSHA256)"), ["Restricted"] = translate("Restricted"), ["Unlock check failed"] = translate("Unlock check failed"), ["No platform unlocked / Timed out"] = translate("No platform unlocked / Timed out"), ["Showing"] = translate("Showing"), ["nodes"] = translate("nodes"), ["Load"] = translate("Load"), ["Show All"] = translate("Show All"), ["default"] = translate("default"), ["No proxy nodes imported yet"] = translate("No proxy nodes imported yet"), ["Click \"Add the node via the link\" above to paste a subscription URL, share links, or Clash YAML, or go to"] = translate("Click \"Add the node via the link\" above to paste a subscription URL, share links, or Clash YAML, or go to"), ["Node Subscribe"] = translate("Node Subscribe") })):gsub('</', '<\\/')
 	local _kv = (_kj({ ["url_toggle_node_fav"] = tostring((api.url("toggle_node_fav")) or ''), ["url_get_node"] = tostring((api.url("get_node")) or ''), ["url_unlock_probe"] = tostring((api.url("unlock_probe")) or ''), ["REQUEST_URI"] = tostring((REQUEST_URI) or ''), ["url_node_list"] = tostring((api.url("node_list")) or '') })):gsub('</', '<\\/')
 	local _kr_str = ''
 	write('<script>')
@@ -427,6 +445,108 @@ end -%>
 		<div class="pw-sd-body">
 			<input type="hidden" id="pw_nqd_id" value="" />
 			<div id="pw_nqd_proto_pill" style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;"></div>
+			<div class="pw-sd-field" id="pw_nqd_create_proto_row" style="display:none;">
+				<label for="pw_nqd_create_proto"><%:Protocol%></label>
+				<select id="pw_nqd_create_proto" class="cbi-input-select" onchange="window.pwSyncNqdCreateProto()">
+					<optgroup label="<%:One-Step Quick Create (Live Test & Instant Save)%>">
+						<option value="socks" data-tier="quick">SOCKS5 (<%:LAN / Upstream Proxy%>)</option>
+						<option value="http" data-tier="quick">HTTP / HTTPS (<%:Upstream Proxy%>)</option>
+						<option value="trojan" data-tier="quick">Trojan (TLS)</option>
+						<% if _has_quic then -%>
+						<option value="hysteria2" data-tier="quick">Hysteria2 (QUIC)</option>
+						<% end -%>
+						<option value="anytls" data-tier="quick">AnyTLS</option>
+						<option value="shadowsocks" data-tier="quick">Shadowsocks / SS-2022</option>
+						<% if _is_sb_ext and _has_wg then -%>
+						<option value="warp" data-tier="quick">☁ Cloudflare WARP (<%:Zero-Config%>)</option>
+						<% end -%>
+						<% if _has_masque then -%>
+						<option value="masque" data-tier="quick">🛡 Cloudflare MASQUE (HTTP/3 <%:Zero-Config%>)</option>
+						<% end -%>
+					</optgroup>
+					<optgroup label="<%:Advanced & Composite Protocols (Continue in Full Config)%>">
+						<option value="vless" data-tier="full">VLESS (Reality / WS / XHTTP / gRPC →)</option>
+						<option value="vmess" data-tier="full">VMess (WS / TCP / HTTPUpgrade →)</option>
+						<% if _has_quic then -%>
+						<option value="tuic" data-tier="full">TUIC v5 (QUIC →)</option>
+						<% end -%>
+						<% if _has_wg then -%>
+						<option value="wireguard" data-tier="full">WireGuard (→)</option>
+						<% end -%>
+						<option value="_urltest" data-tier="full">⚡ <%:Virtual Combo%>: <%:URLTest%> / <%:Fallback%> (→)</option>
+						<option value="_iface" data-tier="full">🌐 <%:Virtual Combo%>: <%:Custom Interface%> (→)</option>
+						<option value="custom_json" data-tier="full">{ } <%:Custom Outbound JSON%> (→)</option>
+					</optgroup>
+				</select>
+			</div>
+			<div class="pw-sd-field" id="pw_nqd_create_proto_row" style="display:none;">
+				<label for="pw_nqd_create_proto"><%:Protocol%></label>
+				<select id="pw_nqd_create_proto" class="cbi-input-select" onchange="window.pwSyncNqdCreateProto()">
+					<optgroup label="<%:One-Step Quick Create (Live Test & Instant Save)%>">
+						<option value="socks" data-tier="quick">SOCKS5 (<%:LAN / Upstream Proxy%>)</option>
+						<option value="http" data-tier="quick">HTTP / HTTPS (<%:Upstream Proxy%>)</option>
+						<option value="trojan" data-tier="quick">Trojan (TLS)</option>
+						<% if _has_quic then -%>
+						<option value="hysteria2" data-tier="quick">Hysteria2 (QUIC)</option>
+						<% end -%>
+						<option value="anytls" data-tier="quick">AnyTLS</option>
+						<option value="shadowsocks" data-tier="quick">Shadowsocks / SS-2022</option>
+						<% if _is_sb_ext and _has_wg then -%>
+						<option value="warp" data-tier="quick">☁ Cloudflare WARP (<%:Zero-Config%>)</option>
+						<% end -%>
+						<% if _has_masque then -%>
+						<option value="masque" data-tier="quick">🛡 Cloudflare MASQUE (HTTP/3 <%:Zero-Config%>)</option>
+						<% end -%>
+					</optgroup>
+					<optgroup label="<%:Advanced & Composite Protocols (Continue in Full Config)%>">
+						<option value="vless" data-tier="full">VLESS (Reality / WS / XHTTP / gRPC →)</option>
+						<option value="vmess" data-tier="full">VMess (WS / TCP / HTTPUpgrade →)</option>
+						<% if _has_quic then -%>
+						<option value="tuic" data-tier="full">TUIC v5 (QUIC →)</option>
+						<% end -%>
+						<% if _has_wg then -%>
+						<option value="wireguard" data-tier="full">WireGuard (→)</option>
+						<% end -%>
+						<option value="_urltest" data-tier="full">⚡ <%:Virtual Combo%>: <%:URLTest%> / <%:Fallback%> (→)</option>
+						<option value="_iface" data-tier="full">🌐 <%:Virtual Combo%>: <%:Custom Interface%> (→)</option>
+						<option value="custom_json" data-tier="full">{ } <%:Custom Outbound JSON%> (→)</option>
+					</optgroup>
+				</select>
+			</div>
+			<div class="pw-sd-field" id="pw_nqd_create_proto_row" style="display:none;">
+				<label for="pw_nqd_create_proto"><%:Protocol%></label>
+				<select id="pw_nqd_create_proto" class="cbi-input-select" onchange="window.pwSyncNqdCreateProto()">
+					<optgroup label="<%:One-Step Quick Create (Live Test & Instant Save)%>">
+						<option value="socks" data-tier="quick">SOCKS5 (<%:LAN / Upstream Proxy%>)</option>
+						<option value="http" data-tier="quick">HTTP / HTTPS (<%:Upstream Proxy%>)</option>
+						<option value="trojan" data-tier="quick">Trojan (TLS)</option>
+						<% if _has_quic then -%>
+						<option value="hysteria2" data-tier="quick">Hysteria2 (QUIC)</option>
+						<% end -%>
+						<option value="anytls" data-tier="quick">AnyTLS</option>
+						<option value="shadowsocks" data-tier="quick">Shadowsocks / SS-2022</option>
+						<% if _is_sb_ext and _has_wg then -%>
+						<option value="warp" data-tier="quick">☁ Cloudflare WARP (<%:Zero-Config%>)</option>
+						<% end -%>
+						<% if _has_masque then -%>
+						<option value="masque" data-tier="quick">🛡 Cloudflare MASQUE (HTTP/3 <%:Zero-Config%>)</option>
+						<% end -%>
+					</optgroup>
+					<optgroup label="<%:Advanced & Composite Protocols (Continue in Full Config)%>">
+						<option value="vless" data-tier="full">VLESS (Reality / WS / XHTTP / gRPC →)</option>
+						<option value="vmess" data-tier="full">VMess (WS / TCP / HTTPUpgrade →)</option>
+						<% if _has_quic then -%>
+						<option value="tuic" data-tier="full">TUIC v5 (QUIC →)</option>
+						<% end -%>
+						<% if _has_wg then -%>
+						<option value="wireguard" data-tier="full">WireGuard (→)</option>
+						<% end -%>
+						<option value="_urltest" data-tier="full">⚡ <%:Virtual Combo%>: <%:URLTest%> / <%:Fallback%> (→)</option>
+						<option value="_iface" data-tier="full">🌐 <%:Virtual Combo%>: <%:Custom Interface%> (→)</option>
+						<option value="custom_json" data-tier="full">{ } <%:Custom Outbound JSON%> (→)</option>
+					</optgroup>
+				</select>
+			</div>
 			<div id="pw_nqd_lock_bar" style="display:none;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:7px 10px;border-radius:7px;border:1px solid rgba(217,119,6,0.35);background:rgba(217,119,6,0.08);font-size:12px;">
 				<span>🔒 <b><%:Local edits locked%></b> · <span id="pw_nqd_lock_fields" style="opacity:0.85;"></span></span>
 				<button type="button" class="btn cbi-button cbi-button-neutral" style="margin:0 !important;padding:1px 8px;font-size:11.5px;" onclick="window.pwResetNodeOverridesDrawer(this)">↺ <%:Reset to Subscription Default%></button>
@@ -445,16 +565,106 @@ end -%>
 			<div class="pw-sd-grid2" id="pw_nqd_endpoint_row">
 				<div class="pw-sd-field">
 					<label for="pw_nqd_address"><%:Address (Support Domain Name)%></label>
-					<input id="pw_nqd_address" type="text" class="cbi-input-text" />
+					<input id="pw_nqd_address" type="text" class="cbi-input-text" oninput="if(window.pwOnNqdAddressInput)window.pwOnNqdAddressInput()" />
 				</div>
 				<div class="pw-sd-field">
 					<label for="pw_nqd_port"><%:Port%></label>
 					<input id="pw_nqd_port" type="text" class="cbi-input-text" />
 				</div>
 			</div>
-			<div class="pw-sd-field" id="pw_nqd_ov_addr_row">
-				<label for="pw_nqd_ov_addr"><%:Override Dial Address (Keep Original SNI)%></label>
-				<input id="pw_nqd_ov_addr" type="text" class="cbi-input-text" placeholder="<%:Optional CDN optimized IP or transit relay host; preserves TLS SNI & WS Host%>" />
+			<div class="pw-sd-field" id="pw_nqd_ss_method_row" style="display:none;">
+				<label for="pw_nqd_ss_method"><%:Encrypt Method%></label>
+				<select id="pw_nqd_ss_method" class="cbi-input-select">
+					<option value="2022-blake3-aes-128-gcm">2022-blake3-aes-128-gcm</option>
+					<option value="2022-blake3-aes-256-gcm">2022-blake3-aes-256-gcm</option>
+					<option value="2022-blake3-chacha20-poly1305">2022-blake3-chacha20-poly1305</option>
+					<option value="aes-128-gcm">aes-128-gcm</option>
+					<option value="aes-192-gcm">aes-192-gcm</option>
+					<option value="aes-256-gcm">aes-256-gcm</option>
+					<option value="chacha20-ietf-poly1305">chacha20-ietf-poly1305</option>
+					<option value="xchacha20-ietf-poly1305">xchacha20-ietf-poly1305</option>
+					<option value="none">none</option>
+				</select>
+			</div>
+			<div id="pw_nqd_http_tls_wrap" style="display:none;align-items:center;gap:6px;">
+				<span class="cbi-checkbox">
+					<input id="pw_nqd_http_tls" type="checkbox" class="cbi-input-checkbox" onchange="window.pwOnNqdHttpTlsToggle()" />
+					<label for="pw_nqd_http_tls"></label>
+				</span>
+				<label for="pw_nqd_http_tls" style="font-size:12.5px;cursor:pointer;user-select:none;"><%:Enable HTTPS (TLS)%></label>
+			</div>
+			<div class="pw-sd-field" id="pw_nqd_ss_method_row" style="display:none;">
+				<label for="pw_nqd_ss_method"><%:Encrypt Method%></label>
+				<select id="pw_nqd_ss_method" class="cbi-input-select">
+					<option value="2022-blake3-aes-128-gcm">2022-blake3-aes-128-gcm</option>
+					<option value="2022-blake3-aes-256-gcm">2022-blake3-aes-256-gcm</option>
+					<option value="2022-blake3-chacha20-poly1305">2022-blake3-chacha20-poly1305</option>
+					<option value="aes-128-gcm">aes-128-gcm</option>
+					<option value="aes-192-gcm">aes-192-gcm</option>
+					<option value="aes-256-gcm">aes-256-gcm</option>
+					<option value="chacha20-ietf-poly1305">chacha20-ietf-poly1305</option>
+					<option value="xchacha20-ietf-poly1305">xchacha20-ietf-poly1305</option>
+					<option value="none">none</option>
+				</select>
+			</div>
+			<div id="pw_nqd_http_tls_wrap" style="display:none;align-items:center;gap:6px;">
+				<span class="cbi-checkbox">
+					<input id="pw_nqd_http_tls" type="checkbox" class="cbi-input-checkbox" onchange="window.pwOnNqdHttpTlsToggle()" />
+					<label for="pw_nqd_http_tls"></label>
+				</span>
+				<label for="pw_nqd_http_tls" style="font-size:12.5px;cursor:pointer;user-select:none;"><%:Enable HTTPS (TLS)%></label>
+			</div>
+			<div class="pw-sd-field" id="pw_nqd_ss_method_row" style="display:none;">
+				<label for="pw_nqd_ss_method"><%:Encrypt Method%></label>
+				<select id="pw_nqd_ss_method" class="cbi-input-select">
+					<option value="2022-blake3-aes-128-gcm">2022-blake3-aes-128-gcm</option>
+					<option value="2022-blake3-aes-256-gcm">2022-blake3-aes-256-gcm</option>
+					<option value="2022-blake3-chacha20-poly1305">2022-blake3-chacha20-poly1305</option>
+					<option value="aes-128-gcm">aes-128-gcm</option>
+					<option value="aes-192-gcm">aes-192-gcm</option>
+					<option value="aes-256-gcm">aes-256-gcm</option>
+					<option value="chacha20-ietf-poly1305">chacha20-ietf-poly1305</option>
+					<option value="xchacha20-ietf-poly1305">xchacha20-ietf-poly1305</option>
+					<option value="none">none</option>
+				</select>
+			</div>
+			<div id="pw_nqd_http_tls_wrap" style="display:none;align-items:center;gap:6px;">
+				<span class="cbi-checkbox">
+					<input id="pw_nqd_http_tls" type="checkbox" class="cbi-input-checkbox" onchange="window.pwOnNqdHttpTlsToggle()" />
+					<label for="pw_nqd_http_tls"></label>
+				</span>
+				<label for="pw_nqd_http_tls" style="font-size:12.5px;cursor:pointer;user-select:none;"><%:Enable HTTPS (TLS)%></label>
+			</div>
+			<div class="pw-sd-grid2" id="pw_nqd_cred_row" style="display:none;">
+				<div class="pw-sd-field" id="pw_nqd_user_wrap" style="display:none;">
+					<label id="pw_nqd_user_lbl" for="pw_nqd_user"><%:Username%></label>
+					<input id="pw_nqd_user" type="text" class="cbi-input-text" autocomplete="off" spellcheck="false" />
+				</div>
+				<div class="pw-sd-field" id="pw_nqd_secret_wrap" style="grid-column:span 2;">
+					<label id="pw_nqd_secret_lbl" for="pw_nqd_secret"><%:Password%></label>
+					<div style="display:flex;align-items:center;gap:6px;">
+						<input id="pw_nqd_secret" type="password" class="cbi-input-text" style="flex:1 1 auto;min-width:0;" autocomplete="new-password" spellcheck="false" />
+						<button type="button" id="pw_nqd_secret_eye" class="btn cbi-button cbi-button-neutral" style="margin:0 !important;padding:0 9px;flex-shrink:0;" onclick="window.pwToggleNqdSecretEye()" title="<%:Show / Hide%>">👁</button>
+					</div>
+				</div>
+			</div>
+			<div id="pw_nqd_tls_row" style="display:none;flex-direction:column;gap:5px;">
+				<div style="display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px;">
+					<div class="pw-sd-field" style="flex:1 1 210px;min-width:0;">
+						<label for="pw_nqd_sni" style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+							<span><%:SNI Domain%></span>
+							<span id="pw_nqd_sni_auto_tip" style="display:none;font-size:11px;font-weight:500;color:#16a34a;">✓ <%:Auto-filled original domain as SNI%></span>
+						</label>
+						<input id="pw_nqd_sni" type="text" class="cbi-input-text" placeholder="<%:Follows server address when blank%>" oninput="window._pwNqdAutoSniFilled=false;var _t=document.getElementById('pw_nqd_sni_auto_tip');if(_t)_t.style.display='none';" />
+					</div>
+					<div id="pw_nqd_insecure_wrap" style="display:inline-flex;align-items:center;gap:6px;padding-bottom:6px;flex-shrink:0;">
+						<span class="cbi-checkbox">
+							<input id="pw_nqd_insecure" type="checkbox" class="cbi-input-checkbox" />
+							<label for="pw_nqd_insecure"></label>
+						</span>
+						<label for="pw_nqd_insecure" style="font-size:12.5px;cursor:pointer;user-select:none;"><%:Skip Cert Verify%></label>
+					</div>
+				</div>
 			</div>
 			<div id="pw_nqd_chain_wrap" style="display:flex;flex-direction:column;gap:10px;padding:11px 12px;border-radius:8px;border:1px solid var(--pw-sub-border,rgba(127,127,127,0.22));background:var(--pw-sub-surface,rgba(127,127,127,0.04));">
 				<div class="pw-sd-field">
@@ -464,11 +674,21 @@ end -%>
 						<option value="warp">☁ <%:Cloudflare WARP Clean Exit (Zero-Config Anti-Redirect)%></option>
 						<option value="1"><%:Preproxy Node (Transit -> This Landing Node)%></option>
 						<option value="2"><%:Landing Node (This Transit -> Landing Exit)%></option>
+						<option value="3">🌐 <%:Bind Outbound Interface (Multi-WAN)%></option>
 					</select>
 				</div>
 				<div class="pw-sd-field" id="pw_nqd_hop_field" style="display:none;">
 					<label id="pw_nqd_hop_lbl" for="pw_nqd_hop_node"><%:Preproxy Node%></label>
 					<select id="pw_nqd_hop_node" class="cbi-input-select" onchange="if(window.pwRenderNqdChainTrack)window.pwRenderNqdChainTrack()"></select>
+				</div>
+				<div class="pw-sd-field" id="pw_nqd_iface_field" style="display:none;">
+					<label for="pw_nqd_outbound_iface"><%:Outbound Interface%></label>
+					<input id="pw_nqd_outbound_iface" type="text" class="cbi-input-text" list="pw_nqd_iface_datalist" placeholder="<%:Select or enter outbound interface (e.g. pppoe-wan2, eth1)%>" oninput="if(window.pwRenderNqdChainTrack)window.pwRenderNqdChainTrack()" onchange="if(window.pwRenderNqdChainTrack)window.pwRenderNqdChainTrack()" />
+					<datalist id="pw_nqd_iface_datalist">
+						<% for _, _nd in ipairs((api or require('luci.kwall.api')).get_network_devices() or {}) do -%>
+						<option value="<%=pcdata(_nd.name)%>"><%=pcdata(_nd.label or _nd.name)%></option>
+						<% end -%>
+					</datalist>
 				</div>
 				<div id="pw_nqd_chain_track" style="display:none;flex-wrap:wrap;align-items:center;gap:5px;padding:7px 10px;border-radius:7px;border:1px dashed rgba(127,127,127,0.28);background:rgba(127,127,127,0.05);font-size:11.5px;"></div>
 				<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
@@ -477,16 +697,22 @@ end -%>
 				</div>
 				<div id="pw_nqd_test_res" style="display:none;padding:7px 10px;border-radius:6px;border:1px solid rgba(127,127,127,0.22);font-size:12px;"></div>
 			</div>
+			<div id="pw_nqd_full_proto_tip" style="display:none;padding:10px 12px;border-radius:8px;border:1px dashed rgba(59,130,246,0.35);background:rgba(59,130,246,0.06);font-size:12.5px;line-height:1.5;">
+				💡 <%:This protocol includes transport, keypair, or policy-group parameters. Confirm remarks & group above and click Continue below — canceling leaves zero empty orphan nodes.%>
+			</div>
 		</div>
 		<div class="pw-sd-foot">
-			<div style="display:inline-flex;flex-wrap:wrap;gap:6px;">
+			<div id="pw_nqd_edit_tools" style="display:inline-flex;flex-wrap:wrap;gap:6px;">
 				<a id="pw_nqd_full_link" class="btn cbi-button cbi-button-neutral" style="margin:0 !important;font-size:12px;text-decoration:none;" href="#"><%:Full Protocol Settings%> →</a>
 				<button type="button" class="btn cbi-button cbi-button-neutral" style="margin:0 !important;font-size:12px;" onclick="if(window._pwCurrentNqdId)window.pwOpenNodeShareModal(window._pwCurrentNqdId);">📱 <%:Share / QR%></button>
 				<button type="button" class="btn cbi-button cbi-button-neutral" style="margin:0 !important;font-size:12px;" onclick="if(window._pwCurrentNqdId)window.pwOpenNodeJsonModal(window._pwCurrentNqdId);">{ } <%:Sing-Box JSON%></button>
 			</div>
+			<div id="pw_nqd_create_tools" style="display:none;flex-wrap:wrap;gap:6px;">
+				<button type="button" id="pw_nqd_create_full_btn" class="btn cbi-button cbi-button-neutral" style="margin:0 !important;font-size:12px;" onclick="window.pwSubmitNqdCreateToFull(this)"><%:Full Protocol Settings%> →</button>
+			</div>
 			<div style="display:inline-flex;gap:8px;">
 				<button type="button" class="btn cbi-button cbi-button-neutral" style="margin:0 !important;" onclick="window.pwCloseNodeQuickDrawer()"><%:Cancel%></button>
-				<button type="button" class="btn cbi-button cbi-button-save" style="margin:0 !important;" onclick="window.pwSaveNodeQuickDrawer(this)"><%:Save%></button>
+				<button type="button" id="pw_nqd_save_btn" class="btn cbi-button cbi-button-save" style="margin:0 !important;" onclick="window.pwSaveNodeQuickDrawer(this)"><%:Save%></button>
 			</div>
 		</div>
 	</div>
@@ -531,8 +757,8 @@ end -%>
 
 <% do
 	local _kj = require('luci.jsonc').stringify
-	local _ki = (_kj({ ["Inspect Sing-Box Outbound JSON"] = translate("Inspect Sing-Box Outbound JSON"), ["Generating live Sing-Box outbound JSON on demand..."] = translate("Generating live Sing-Box outbound JSON on demand..."), ["Incomplete node parameters for outbound generation."] = translate("Incomplete node parameters for outbound generation."), ["Unable to compile outbound JSON for this node"] = translate("Unable to compile outbound JSON for this node"), ["Network Error"] = translate("Network Error"), ["Copied Sing-Box outbound JSON to clipboard"] = translate("Copied Sing-Box outbound JSON to clipboard"), ["Copied %d node share links to clipboard"] = translate("Copied %d node share links to clipboard"), ["Copied share link to clipboard"] = translate("Copied share link to clipboard"), ["This virtual or composite node cannot be exported as a standard share URI."] = translate("This virtual or composite node cannot be exported as a standard share URI."), ["Node Share & QR Code"] = translate("Node Share & QR Code"), ["Copy Share Link"] = translate("Copy Share Link"), ["Scan with any mobile client (pure-white scan pad stays reliable in Dark Mode)"] = translate("Scan with any mobile client (pure-white scan pad stays reliable in Dark Mode)"), ["QR payload exceeds capacity; please copy the share link below directly."] = translate("QR payload exceeds capacity; please copy the share link below directly."), ["No shareable proxy nodes selected."] = translate("No shareable proxy nodes selected."), ["Batch Export Share Links"] = translate("Batch Export Share Links"), ["Copy All Links"] = translate("Copy All Links"), ["Protocol Warning: Front hop uses HTTP proxy (TCP-only) and cannot carry UDP packets required by the landing QUIC/WireGuard protocol."] = translate("Protocol Warning: Front hop uses HTTP proxy (TCP-only) and cannot carry UDP packets required by the landing QUIC/WireGuard protocol."), ["Protocol Tip: Landing hop uses QUIC (Hysteria2/TUIC); ensure the front transit node supports UDP relay to avoid QUIC-over-TCP head-of-line blocking."] = translate("Protocol Tip: Landing hop uses QUIC (Hysteria2/TUIC); ensure the front transit node supports UDP relay to avoid QUIC-over-TCP head-of-line blocking."), ["Protocol Tip: XHTTP split-stream transport inside a multi-hop chain increases handshake RTT and may restrict inner UDP relay."] = translate("Protocol Tip: XHTTP split-stream transport inside a multi-hop chain increases handshake RTT and may restrict inner UDP relay."), ["This Node"] = translate("This Node"), ["Select Hop"] = translate("Select Hop"), ["LAN"] = translate("LAN"), ["Front Unblocker"] = translate("Front Unblocker"), ["Final Exit IP"] = translate("Final Exit IP"), ["Landing Shield"] = translate("Landing Shield"), ["Clean Exit"] = translate("Clean Exit"), ["Preproxy Node"] = translate("Preproxy Node"), ["Landing Node"] = translate("Landing Node"), ["Quick Edit Node"] = translate("Quick Edit Node"), ["Protected across updates"] = translate("Protected across updates"), ["Please choose"] = translate("Please choose"), ["Cycle: Includes This Node"] = translate("Cycle: Includes This Node"), ["Member Already Chained"] = translate("Member Already Chained"), ["Cycle"] = translate("Cycle"), ["Already Chained"] = translate("Already Chained"), ["Used as Hop"] = translate("Used as Hop"), ["Outbound Interface"] = translate("Outbound Interface"), ["Landing Exit"] = translate("Landing Exit"), ["Failed"] = translate("Failed"), ["Connection test failed."] = translate("Connection test failed."), ["Probe URL matched landing address; auto-switched to generate_204 to prevent self-loop & DNS leak."] = translate("Probe URL matched landing address; auto-switched to generate_204 to prevent self-loop & DNS leak."), ["Timeout"] = translate("Timeout"), ["Relay OK"] = translate("Relay OK"), ["Front Hop Offline"] = translate("Front Hop Offline"), ["Front OK · Landing Port Blocked"] = translate("Front OK · Landing Port Blocked"), ["Front Transit Hop"] = translate("Front Transit Hop"), ["Front Alone"] = translate("Front Alone"), ["Full Chain"] = translate("Full Chain"), ["Attribution"] = translate("Attribution"), ["URLTest only probes generate_204 on the front hop and cannot sense landing-port blocks. Switch this preproxy group to Fallback passive circuit-breaking?"] = translate("URLTest only probes generate_204 on the front hop and cannot sense landing-port blocks. Switch this preproxy group to Fallback passive circuit-breaking?"), ["Switch Group to Fallback Auto-Bypass"] = translate("Switch Group to Fallback Auto-Bypass"), ["Switched to Fallback"] = translate("Switched to Fallback"), ["Error"] = translate("Error"), ["Spinning up isolated test instance to verify Alone vs. Chain dual-hop matrix & exit IP..."] = translate("Spinning up isolated test instance to verify Alone vs. Chain dual-hop matrix & exit IP..."), ["Restored subscription default parameters."] = translate("Restored subscription default parameters."), ["Node updated & reloading active core smoothly…"] = translate("Node updated & reloading active core smoothly…"), ["Node updated."] = translate("Node updated.") })):gsub('</', '<\\/')
-	local _kv = (_kj({ ["url_preview_node_outbound"] = tostring((api.url("preview_node_outbound")) or ''), ["url_node_config"] = tostring((api.url("node_config")) or ''), ["url_test_chain_proxy"] = tostring((api.url("test_chain_proxy")) or ''), ["url_switch_group_to_fallback"] = tostring((api.url("switch_group_to_fallback")) or ''), ["url_reset_node_overrides"] = tostring((api.url("reset_node_overrides")) or ''), ["url_save_node_quick"] = tostring((api.url("save_node_quick")) or '') })):gsub('</', '<\\/')
+	local _ki = (_kj({ ["Inspect Sing-Box Outbound JSON"] = translate("Inspect Sing-Box Outbound JSON"), ["Generating live Sing-Box outbound JSON on demand..."] = translate("Generating live Sing-Box outbound JSON on demand..."), ["Incomplete node parameters for outbound generation."] = translate("Incomplete node parameters for outbound generation."), ["Unable to compile outbound JSON for this node"] = translate("Unable to compile outbound JSON for this node"), ["Network Error"] = translate("Network Error"), ["Copied Sing-Box outbound JSON to clipboard"] = translate("Copied Sing-Box outbound JSON to clipboard"), ["Copied %d node share links to clipboard"] = translate("Copied %d node share links to clipboard"), ["Copied share link to clipboard"] = translate("Copied share link to clipboard"), ["This virtual or composite node cannot be exported as a standard share URI."] = translate("This virtual or composite node cannot be exported as a standard share URI."), ["Node Share & QR Code"] = translate("Node Share & QR Code"), ["Copy Share Link"] = translate("Copy Share Link"), ["Scan with any mobile client (pure-white scan pad stays reliable in Dark Mode)"] = translate("Scan with any mobile client (pure-white scan pad stays reliable in Dark Mode)"), ["QR payload exceeds capacity; please copy the share link below directly."] = translate("QR payload exceeds capacity; please copy the share link below directly."), ["No shareable proxy nodes selected."] = translate("No shareable proxy nodes selected."), ["Batch Export Share Links"] = translate("Batch Export Share Links"), ["Copy All Links"] = translate("Copy All Links"), ["Protocol Warning: Front hop uses HTTP proxy (TCP-only) and cannot carry UDP packets required by the landing QUIC/WireGuard protocol."] = translate("Protocol Warning: Front hop uses HTTP proxy (TCP-only) and cannot carry UDP packets required by the landing QUIC/WireGuard protocol."), ["Protocol Tip: Landing hop uses QUIC (Hysteria2/TUIC); ensure the front transit node supports UDP relay to avoid QUIC-over-TCP head-of-line blocking."] = translate("Protocol Tip: Landing hop uses QUIC (Hysteria2/TUIC); ensure the front transit node supports UDP relay to avoid QUIC-over-TCP head-of-line blocking."), ["Protocol Tip: XHTTP split-stream transport inside a multi-hop chain increases handshake RTT and may restrict inner UDP relay."] = translate("Protocol Tip: XHTTP split-stream transport inside a multi-hop chain increases handshake RTT and may restrict inner UDP relay."), ["This Node"] = translate("This Node"), ["Select Hop"] = translate("Select Hop"), ["LAN"] = translate("LAN"), ["Front Unblocker"] = translate("Front Unblocker"), ["Final Exit IP"] = translate("Final Exit IP"), ["Landing Shield"] = translate("Landing Shield"), ["Clean Exit"] = translate("Clean Exit"), ["Preproxy Node"] = translate("Preproxy Node"), ["Landing Node"] = translate("Landing Node"), ["Quick Edit Node"] = translate("Quick Edit Node"), ["Protected across updates"] = translate("Protected across updates"), ["Please choose"] = translate("Please choose"), ["Cycle: Includes This Node"] = translate("Cycle: Includes This Node"), ["Member Already Chained"] = translate("Member Already Chained"), ["Cycle"] = translate("Cycle"), ["Already Chained"] = translate("Already Chained"), ["Used as Hop"] = translate("Used as Hop"), ["Outbound Interface"] = translate("Outbound Interface"), ["Landing Exit"] = translate("Landing Exit"), ["Failed"] = translate("Failed"), ["Connection test failed."] = translate("Connection test failed."), ["Probe URL matched landing address; auto-switched to generate_204 to prevent self-loop & DNS leak."] = translate("Probe URL matched landing address; auto-switched to generate_204 to prevent self-loop & DNS leak."), ["Timeout"] = translate("Timeout"), ["Relay OK"] = translate("Relay OK"), ["Front Hop Offline"] = translate("Front Hop Offline"), ["Front OK · Landing Port Blocked"] = translate("Front OK · Landing Port Blocked"), ["Front Transit Hop"] = translate("Front Transit Hop"), ["Front Alone"] = translate("Front Alone"), ["Full Chain"] = translate("Full Chain"), ["Attribution"] = translate("Attribution"), ["URLTest only probes generate_204 on the front hop and cannot sense landing-port blocks. Switch this preproxy group to Fallback passive circuit-breaking?"] = translate("URLTest only probes generate_204 on the front hop and cannot sense landing-port blocks. Switch this preproxy group to Fallback passive circuit-breaking?"), ["Switch Group to Fallback Auto-Bypass"] = translate("Switch Group to Fallback Auto-Bypass"), ["Switched to Fallback"] = translate("Switched to Fallback"), ["Error"] = translate("Error"), ["Spinning up isolated test instance to verify Alone vs. Chain dual-hop matrix & exit IP..."] = translate("Spinning up isolated test instance to verify Alone vs. Chain dual-hop matrix & exit IP..."), ["Restored subscription default parameters."] = translate("Restored subscription default parameters."), ["Node updated & reloading active core smoothly…"] = translate("Node updated & reloading active core smoothly…"), ["Node updated."] = translate("Node updated."), ["UUID"] = translate("UUID"), ["Username"] = translate("Username"), ["Password"] = translate("Password"), ["Follows server address when blank"] = translate("Follows server address when blank"), ["Add Node"] = translate("Add Node"), ["Create Node"] = translate("Create Node"), ["Save"] = translate("Save"), ["Next: Full Protocol Settings →"] = translate("Next: Full Protocol Settings →"), ["Node created."] = translate("Node created.") })):gsub('</', '<\\/')
+	local _kv = (_kj({ ["url_preview_node_outbound"] = tostring((api.url("preview_node_outbound")) or ''), ["url_node_config"] = tostring((api.url("node_config")) or ''), ["url_test_chain_proxy"] = tostring((api.url("test_chain_proxy")) or ''), ["url_switch_group_to_fallback"] = tostring((api.url("switch_group_to_fallback")) or ''), ["url_reset_node_overrides"] = tostring((api.url("reset_node_overrides")) or ''), ["url_save_node_quick"] = tostring((api.url("save_node_quick")) or ''), ["url_add_node"] = tostring((api.url("add_node")) or ''), ["url_add_node"] = tostring((api.url("add_node")) or ''), ["url_add_node"] = tostring((api.url("add_node")) or '') })):gsub('</', '<\\/')
 	local _kr_str = ''
 	write('<script>')
 	if _ki then write('Object.assign((window._KWL_I18N=window._KWL_I18N||{}),' .. _ki .. ');') end

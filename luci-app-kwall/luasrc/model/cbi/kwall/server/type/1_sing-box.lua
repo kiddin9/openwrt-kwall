@@ -48,6 +48,7 @@ o = s:option(Flag, "custom", translate("Use Custom Config"))
 o = s:option(TextValue, "custom_config", translate("Custom Config") .. " (JSON)")
 o.rows = 10
 o.wrap = "off"
+o.rmempty = false
 o:depends({ custom = true })
 o.datatype = "json"
 local o_validate = o.validate
@@ -86,7 +87,25 @@ o:depends({ custom = false })
 
 o = s:option(Value, "port", translate("Listen Port"))
 o.datatype = "port"
+o.rmempty = false
 o:depends({ custom = false })
+o.validate = function(self, value, section)
+	local v = api.trim(tostring(value or ""))
+	if not api.datatypes.port(v) or tonumber(v) == 0 then
+		return nil, translate("Listen Port is required (1-65535).")
+	end
+	local conflict_rmk = nil
+	m.uci:foreach(m.config, "server", function(sv)
+		if sv[".name"] ~= section and sv.enable ~= "0" and sv.custom ~= "1" and tostring(sv.port or "") == v then
+			conflict_rmk = sv.remarks or sv[".name"]
+			return false
+		end
+	end)
+	if conflict_rmk then
+		return nil, translatef("Listen Port %s is already used by server instance '%s'.", v, conflict_rmk)
+	end
+	return v
+end
 
 o = s:option(MultiValue, "users", translate("User"))
 o.cast = "table"

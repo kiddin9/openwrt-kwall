@@ -471,7 +471,6 @@ if not is_file_nonzero(file_vpslist) then
 		api.uci_foreach_c("nodes", function(t)
 			process_address(t.address)
 			process_address(t.download_address)
-			process_address(t.override_address)
 		end)
 		f_out:close()
 	end

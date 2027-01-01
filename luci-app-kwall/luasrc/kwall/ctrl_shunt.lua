@@ -324,7 +324,7 @@ local function ensure_vps_firewall_bypass(nid)
 	if not nid or nid == "" or nid:find("^_") then return end
 	if api.get_cache_var("NFT_READY") ~= "1" then return end
 	local fargs = {}
-	for _, k in ipairs({ "address", "download_address", "override_address" }) do
+	for _, k in ipairs({ "address", "download_address" }) do
 		local v = api.trim(uci_get(nid, k) or "")
 		if v ~= "" then fargs[#fargs + 1] = util.shellquote(v) end
 	end
@@ -1729,7 +1729,6 @@ local function shunt_rule_save()
 		if rid == "" then
 			rid = string.format("spl_%d", os.time() % 1000000)
 		end
-		uci:section(c_config, "simple_shunt_rule", rid)
 	else
 		local cur_r = rid:match("^[%w_%-]+$") and uci_get(rid) or nil
 		if not cur_r then
@@ -1830,6 +1829,42 @@ local function shunt_rule_save()
 	end
 
 	local rsu_arr = split_clean_lines(type(payload.rule_set_urls) == "table" and table.concat(payload.rule_set_urls, "\n") or payload.rule_set_urls)
+	local port_v = api.normalize_net_token(tostring(payload.port or ""), "ports")
+	if port_v ~= "" then
+		for part in port_v:gmatch("[^,]+") do
+			local p1, p2 = part:match("^(%d+):(%d+)$")
+			if p1 and p2 then
+				local n1, n2 = tonumber(p1), tonumber(p2)
+				if not (n1 and n2 and n1 >= 1 and n2 <= 65535 and n1 <= n2) then
+					http_write_json({ ok = false, message = i18n.translate("Invalid port or port range (e.g. 80,443,1000:2000)") })
+					return
+				end
+			elseif part:match("^%d+$") then
+				local n = tonumber(part)
+				if not (n and n >= 1 and n <= 65535) then
+					http_write_json({ ok = false, message = i18n.translate("Invalid port or port range (e.g. 80,443,1000:2000)") })
+					return
+				end
+			else
+				http_write_json({ ok = false, message = i18n.translate("Invalid port or port range (e.g. 80,443,1000:2000)") })
+				return
+			end
+		end
+	end
+
+	if is_new then
+		local function has_noncomment(lines)
+			for _, l in ipairs(lines or {}) do
+				if l:sub(1, 1) ~= "#" then return true end
+			end
+			return false
+		end
+		if #rs_arr == 0 and #rsu_arr == 0 and not has_noncomment(dom_lines) and not has_noncomment(ip_lines) and not has_noncomment(src_lines) and port_v == "" then
+			http_write_json({ ok = false, message = i18n.translate("Please configure at least one matching condition (rule sets, domains, IP/CIDR, source devices, inbound, protocol, or port).") })
+			return
+		end
+		uci:section(c_config, "simple_shunt_rule", rid)
+	end
 
 	local saved_node = api.trim(tostring(payload.node or "_default"))
 	uci_set(rid, "enabled", (tostring(payload.enabled) == "0") and "0" or "1")
@@ -1893,7 +1928,6 @@ local function shunt_rule_save()
 		uci_del(rid, "sources")
 	end
 
-	local port_v = api.trim(tostring(payload.port or ""))
 	if port_v ~= "" then uci_set(rid, "port", port_v) else uci_del(rid, "port") end
 	local net_v = api.trim(tostring(payload.network or ""))
 	if net_v ~= "" and net_v ~= "tcp,udp" then uci_set(rid, "network", net_v) else uci_del(rid, "network") end

@@ -117,9 +117,13 @@ const PW_LS_AUTO_TCPING = "kwl_nl_auto_tcping";
 		switch (action) {
 			case "add":
 				const master = document.getElementById("node_list");
-				const dom = master.getElementsByClassName("cbi-tab")[0];
-				const current_group = dom ? (dom.getAttribute("group_name") || "default") : "default";
-				window.location.href='' + __KWL_C_node_list_node_list_0.V.url_add_node + '?redirect=1&group=' + encodeURIComponent(current_group);
+				const dom = master ? master.getElementsByClassName("cbi-tab")[0] : null;
+				const current_group = (cbi_id && String(cbi_id).trim() !== "") ? String(cbi_id).trim() : (dom ? (dom.getAttribute("group_name") || "default") : "default");
+				if (typeof window.pwOpenNodeCreateDrawer === "function") {
+					window.pwOpenNodeCreateDrawer(current_group);
+				} else {
+					window.location.href='' + __KWL_C_node_list_node_list_0.V.url_add_node + '?redirect=1&group=' + encodeURIComponent(current_group);
+				}
 				break;
 			case "copy":
 				window.pwSaveNodeListReturnState && window.pwSaveNodeListReturnState(cbi_id);

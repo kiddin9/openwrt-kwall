@@ -77,7 +77,9 @@ local lsm_cfg = {
 		<input id="exportUrlBtn" type="button" class="btn cbi-button cbi-button-apply" value='<%:Build Share URL%>' onclick="return exportUrl(this, '<%=self.option%>', '<%=self.value%>')" />
 		<input id="genQrcodeBtn" type="button" class="btn cbi-button cbi-button-apply" value='<%:Generate QRCode%>' onclick="return genQrcode(this, '<%=self.option%>', '<%=self.value%>')" />
 		<% end -%>
+		<% if not map.pw_ephemeral_draft then -%>
 		<input id="exportConfigFileBtn" type="button" class="btn cbi-button cbi-button-apply" value='<%:Export Config File%>' onclick="return exportConfigFile(this, '<%=self.value%>')" />
+		<% end -%>
 	</div>
 	<div id="qrcode_div" style="padding:8px 0;display:none;text-align:center;">
 		<div id="qrcode" style="display:inline-flex;justify-content:center;padding:10px;background:#ffffff;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,0.10);"></div>

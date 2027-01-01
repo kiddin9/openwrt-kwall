@@ -992,8 +992,7 @@ socks_node_switch() {
 					if [ "$(get_cache_var "NFT_READY")" = "1" ]; then
 						local _nhost=$(config_n_get "$new_node" address)
 						local _ndhost=$(config_n_get "$new_node" download_address)
-						local _nohost=$(config_n_get "$new_node" override_address)
-						[ -n "$_nhost$_ndhost$_nohost" ] && "$APP_PATH/nftables.sh" filter_vps_addr $_nhost $_ndhost $_nohost </dev/null >/dev/null 2>&1 7>&- &
+						[ -n "$_nhost$_ndhost" ] && "$APP_PATH/nftables.sh" filter_vps_addr $_nhost $_ndhost </dev/null >/dev/null 2>&1 7>&- &
 					fi
 					local is_in_api=0
 					[ -f "${TMP_PATH}/clash_api_nodes.list" ] && grep -Fxq "$new_node" "${TMP_PATH}/clash_api_nodes.list" 2>/dev/null && is_in_api=1
@@ -2688,9 +2687,8 @@ fast_core_reload() {
 		if [ -n "$_new_gn" ]; then
 			local _nh="$(config_n_get "$_new_gn" address)"
 			local _ndh="$(config_n_get "$_new_gn" download_address)"
-			local _noh="$(config_n_get "$_new_gn" override_address)"
-			if [ -n "$_nh" ] || [ -n "$_ndh" ] || [ -n "$_noh" ]; then
-				"$APP_PATH/nftables.sh" filter_vps_addr $_nh $_ndh $_noh >/dev/null 2>&1
+			if [ -n "$_nh" ] || [ -n "$_ndh" ]; then
+				"$APP_PATH/nftables.sh" filter_vps_addr $_nh $_ndh >/dev/null 2>&1
 			fi
 		fi
 	fi

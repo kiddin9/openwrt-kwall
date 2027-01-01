@@ -6,6 +6,8 @@ local is_placeholder_node_addr = _M._is_placeholder_node_addr
 setfenv(1, _M)
 function set_default_cbi()
 	local cbi = require "luci.cbi"
+	if not cbi._kwl_default_cbi_patched then
+	cbi._kwl_default_cbi_patched = true
 	--Map
 	local Map = cbi.Map
 	local default_init = Map.__init__
@@ -106,6 +108,7 @@ function set_default_cbi()
 		return cbi.AbstractValue.write(self, section, new_val)
 	end
 
+	end
 	--HideValue (injected into both luci.cbi and caller CBI fenv to prevent cold-start nil crash)
 	local HideValue = cbi.HideValue
 	if not HideValue then
@@ -272,6 +275,291 @@ function type_cbi_section(s, s2)
 		s:append(o)
 		s.fields[o.option] = o
 	end
+end
+
+
+function is_ephemeral_draft_id(sec_id, prefix)
+	if type(sec_id) ~= "string" or sec_id == "" then return false end
+	local pfx = tostring(prefix or "new_")
+	if sec_id:sub(1, #pfx) ~= pfx then return false end
+	local rest = sec_id:sub(#pfx + 1)
+	return (#rest >= 3 and #rest <= 32 and rest:match("^[A-Za-z0-9_]+$") ~= nil)
+end
+
+-- Zero-Pre-Write Transactional Ephemeral Draft Overlay for LuCI CBI NamedSection pages.
+-- Compatible with BOTH classic libuci C cursors AND modern OpenWrt/Kwrt rpcd ubus("uci") cursors:
+--   * GET render: 0 calls to real_uci:section / add / set / delete / save.
+--   * POST with any validation error (m.save == false): 0 calls to real_uci:section / add / set / delete / save.
+--   * POST with all fields valid (m.save ~= false): materializes section + buffered options atomically inside uci:save().
+function prepare_ephemeral_cbi_draft(m, sec_id, stype, defaults, opts)
+	if not m or type(sec_id) ~= "string" or sec_id == "" or type(stype) ~= "string" or stype == "" then
+		return false
+	end
+	local real_uci = m.uci
+	if not real_uci then return false end
+	if real_uci:get(m.config, sec_id) then
+		return false
+	end
+
+	opts = type(opts) == "table" and opts or {}
+	local function copy_val(v)
+		if type(v) ~= "table" then return v end
+		local t = {}
+		for i, item in ipairs(v) do t[i] = item end
+		for k, item in pairs(v) do
+			if type(k) ~= "number" then t[k] = item end
+		end
+		return t
+	end
+
+	local draft_tbl = {
+		[".type"] = stype,
+		[".name"] = sec_id,
+		[".anonymous"] = false,
+	}
+	if type(defaults) == "table" then
+		for k, v in pairs(defaults) do
+			if type(k) == "string" and k:sub(1, 1) ~= "." and v ~= nil and v ~= "" then
+				draft_tbl[k] = copy_val(v)
+			end
+		end
+	end
+
+	local committed = false
+	local other_ops = {}
+	local other_overlay = {}
+
+	local function record_other_set(cfg, sec, opt, val, is_list)
+		other_ops[#other_ops + 1] = { op = is_list and "set_list" or "set", cfg = cfg, sec = sec, opt = opt, val = copy_val(val) }
+		local key = tostring(cfg) .. " " .. tostring(sec)
+		other_overlay[key] = other_overlay[key] or {}
+		other_overlay[key][opt] = copy_val(val)
+	end
+
+	local function record_other_del(cfg, sec, opt)
+		other_ops[#other_ops + 1] = { op = "delete", cfg = cfg, sec = sec, opt = opt }
+		local key = tostring(cfg) .. " " .. tostring(sec)
+		if opt then
+			other_overlay[key] = other_overlay[key] or {}
+			other_overlay[key][opt] = "__deleted__"
+		else
+			other_overlay[key] = "__sec_deleted__"
+		end
+	end
+
+	local function materialize_into_real_uci()
+		if committed then return true end
+		if m.save == false then return false end
+		committed = true
+		m.pw_ephemeral_draft = false
+		m.changed = true
+
+		real_uci:section(m.config, stype, sec_id)
+		local keys = {}
+		for k, _ in pairs(draft_tbl) do
+			if type(k) == "string" and k:sub(1, 1) ~= "." then
+				keys[#keys + 1] = k
+			end
+		end
+		table.sort(keys)
+		for _, k in ipairs(keys) do
+			local v = draft_tbl[k]
+			if type(v) == "table" then
+				if #v > 0 then
+					if type(real_uci.set_list) == "function" then
+						real_uci:set_list(m.config, sec_id, k, v)
+					else
+						real_uci:set(m.config, sec_id, k, v)
+					end
+				end
+			elseif v ~= nil and tostring(v) ~= "" then
+				real_uci:set(m.config, sec_id, k, tostring(v))
+			end
+		end
+
+		for _, item in ipairs(other_ops) do
+			if item.op == "set_list" then
+				if type(real_uci.set_list) == "function" then
+					real_uci:set_list(item.cfg, item.sec, item.opt, item.val)
+				else
+					real_uci:set(item.cfg, item.sec, item.opt, item.val)
+				end
+			elseif item.op == "set" then
+				if item.val ~= nil then
+					real_uci:set(item.cfg, item.sec, item.opt, item.val)
+				else
+					real_uci:set(item.cfg, item.sec, item.opt)
+				end
+			elseif item.op == "delete" then
+				if item.opt ~= nil then
+					real_uci:delete(item.cfg, item.sec, item.opt)
+				else
+					real_uci:delete(item.cfg, item.sec)
+				end
+			end
+		end
+
+		if type(opts.on_materialize) == "function" then
+			pcall(opts.on_materialize, real_uci, sec_id)
+		end
+		return true
+	end
+
+	local proxy = {}
+	function proxy:get(cfg, sec, opt)
+		if not committed then
+			if cfg == m.config and sec == sec_id then
+				if opt == nil then return draft_tbl[".type"] end
+				return copy_val(draft_tbl[opt])
+			end
+			local ov = other_overlay[tostring(cfg) .. " " .. tostring(sec)]
+			if ov == "__sec_deleted__" then return nil end
+			if type(ov) == "table" and opt ~= nil and ov[opt] ~= nil then
+				if ov[opt] == "__deleted__" then return nil end
+				return copy_val(ov[opt])
+			end
+		end
+		return real_uci:get(cfg, sec, opt)
+	end
+
+	function proxy:get_all(cfg, sec)
+		if not committed and cfg == m.config then
+			if sec == sec_id then
+				return copy_val(draft_tbl)
+			elseif sec == nil then
+				local all = real_uci:get_all(cfg) or {}
+				local merged = {}
+				for k, v in pairs(all) do merged[k] = v end
+				merged[sec_id] = copy_val(draft_tbl)
+				return merged
+			end
+		end
+		return real_uci:get_all(cfg, sec)
+	end
+
+	function proxy:section(cfg, st, sn, vals)
+		if not committed and cfg == m.config and (sn == sec_id or sn == nil) then
+			draft_tbl[".type"] = st or stype
+			if type(vals) == "table" then
+				for k, v in pairs(vals) do
+					if type(k) == "string" and k:sub(1, 1) ~= "." then
+						draft_tbl[k] = copy_val(v)
+					end
+				end
+			end
+			return sec_id
+		end
+		return real_uci:section(cfg, st, sn, vals)
+	end
+
+	function proxy:set(cfg, sec, opt, val)
+		if not committed then
+			if cfg == m.config and sec == sec_id then
+				if val == nil then
+					if type(opt) == "string" and opt ~= "" then
+						draft_tbl[".type"] = opt
+					end
+				elseif type(opt) == "string" and opt ~= "" then
+					if val == "" then
+						draft_tbl[opt] = nil
+					else
+						draft_tbl[opt] = copy_val(val)
+					end
+				end
+				return true
+			end
+			record_other_set(cfg, sec, opt, val, type(val) == "table")
+			return true
+		end
+		if val ~= nil then
+			return real_uci:set(cfg, sec, opt, val)
+		end
+		return real_uci:set(cfg, sec, opt)
+	end
+
+	function proxy:set_list(cfg, sec, opt, val)
+		if not committed then
+			local list_v = type(val) == "table" and copy_val(val) or (val ~= nil and { val } or {})
+			if cfg == m.config and sec == sec_id then
+				if #list_v > 0 then
+					draft_tbl[opt] = list_v
+				else
+					draft_tbl[opt] = nil
+				end
+				return true
+			end
+			if #list_v > 0 then
+				record_other_set(cfg, sec, opt, list_v, true)
+			else
+				record_other_del(cfg, sec, opt)
+			end
+			return true
+		end
+		if type(real_uci.set_list) == "function" then
+			return real_uci:set_list(cfg, sec, opt, val)
+		end
+		return real_uci:set(cfg, sec, opt, val)
+	end
+
+	function proxy:delete(cfg, sec, opt)
+		if not committed then
+			if cfg == m.config and sec == sec_id then
+				if opt ~= nil then
+					draft_tbl[opt] = nil
+				end
+				return true
+			end
+			record_other_del(cfg, sec, opt)
+			return true
+		end
+		if opt ~= nil then
+			return real_uci:delete(cfg, sec, opt)
+		end
+		return real_uci:delete(cfg, sec)
+	end
+
+	function proxy:save(cfg)
+		if not committed and (cfg == nil or cfg == m.config) then
+			if not materialize_into_real_uci() then
+				return false
+			end
+		end
+		if type(real_uci.save) == "function" then
+			return real_uci:save(cfg or m.config)
+		end
+		return true
+	end
+
+	function proxy:commit(cfg)
+		if not committed and (cfg == nil or cfg == m.config) then
+			if not materialize_into_real_uci() then
+				return false
+			end
+		end
+		if type(real_uci.commit) == "function" then
+			return real_uci:commit(cfg or m.config)
+		end
+		return true
+	end
+
+	setmetatable(proxy, {
+		__index = function(_, k)
+			local v = real_uci[k]
+			if type(v) == "function" then
+				return function(_, ...)
+					return v(real_uci, ...)
+				end
+			end
+			return v
+		end,
+	})
+
+	m.uci = proxy
+	m.pw_ephemeral_draft = true
+	m.pw_ephemeral_sec_id = sec_id
+	m.pw_ephemeral_stype = stype
+	m.pw_ephemeral_seed_key = opts.seed_key or nil
+	return true
 end
 
 function return_map(map)

@@ -54,25 +54,43 @@ local function gen_client_config()
 	end
 end
 
+local VALID_ADD_PROTOS = {
+	socks = true, http = true, shadowsocks = true, vmess = true, vless = true,
+	trojan = true, hysteria2 = true, tuic = true, anytls = true, wireguard = true,
+	warp = true, masque = true, ssh = true, naive = true, _urltest = true,
+	_iface = true, custom_json = true,
+}
+
 local function add_node()
 	local redirect = http.formvalue("redirect")
+	local is_ajax = (http.formvalue("ajax") == "1")
 
-	local uid = api.gen_random_char()
-	uci:section(c_config, "nodes", uid)
-
-	local group = http.formvalue("group")
-	if group and group ~= "default" then
-		uci_set(uid, "group", group)
+	local uid = "new_" .. api.gen_random_char()
+	local qp = {}
+	local proto = api.trim(http.formvalue("protocol") or ""):lower()
+	if VALID_ADD_PROTOS[proto] then
+		qp[#qp + 1] = "protocol=" .. api.UrlEncode(proto)
 	end
-
-	uci_set(uid, "type", "sing-box")
+	local group = api.trim(http.formvalue("group") or "")
+	if group ~= "" and group:lower() ~= "default" then
+		qp[#qp + 1] = "group=" .. api.UrlEncode(group)
+	end
+	local rmk = api.trim(http.formvalue("remarks") or "")
+	if rmk ~= "" then
+		qp[#qp + 1] = "remarks=" .. api.UrlEncode(rmk)
+	end
+	for _, dk in ipairs({ "address", "port", "method", "tls", "tls_serverName", "tls_allowInsecure" }) do
+		local dv = api.trim(http.formvalue(dk) or "")
+		if dv ~= "" then
+			qp[#qp + 1] = dk .. "=" .. api.UrlEncode(dv)
+		end
+	end
+	local target_url = api.url("node_config", uid) .. (#qp > 0 and ("?" .. table.concat(qp, "&")) or "")
 
 	if redirect == "1" then
-		uci_save()
-		http.redirect(api.url("node_config", uid))
+		http.redirect(target_url)
 	else
-		uci_save(true, false)
-		http_write_json({result = uid})
+		http_write_json({ ok = true, draft = true, result = uid, redirect = target_url })
 	end
 end
 
@@ -2222,7 +2240,6 @@ local function resolve_safe_chain_probe_url(raw_probe_url, landing_node)
 	end
 	local candidates = {
 		normalize_host_for_self_check(landing_node.address),
-		normalize_host_for_self_check(landing_node.override_address),
 		normalize_host_for_self_check(landing_node.tls_serverName),
 	}
 	for _, ch in ipairs(candidates) do
@@ -2935,45 +2952,103 @@ local function delete_subscribe_quick()
 	})
 end
 
+local QUICK_CREATE_PROTOS = {
+	socks = true, http = true, trojan = true, hysteria2 = true,
+	anytls = true, shadowsocks = true, warp = true, masque = true,
+}
+
 local function save_node_quick()
+	local is_create = (http.formvalue("create") == "1")
 	local id = api.trim(http.formvalue("id") or "")
-	local sec = (id ~= "" and id:match("^[%w_%-]+$")) and uci_get(id) or nil
-	if not sec or sec[".type"] ~= "nodes" then
-		http_write_json({ ok = false, message = i18n.translate("Node does not exist.") })
-		return
+	local sec, proto
+	if is_create then
+		proto = api.trim(http.formvalue("protocol") or ""):lower()
+		if not QUICK_CREATE_PROTOS[proto] then
+			http_write_json({ ok = false, message = i18n.translate("Unsupported quick-create protocol.") })
+			return
+		end
+		sec = {}
+	else
+		sec = (id ~= "" and id:match("^[%w_%-]+$")) and uci_get(id) or nil
+		if not sec or sec[".type"] ~= "nodes" then
+			http_write_json({ ok = false, message = i18n.translate("Node does not exist.") })
+			return
+		end
+		proto = tostring(sec.protocol or "")
 	end
 	local remarks = api.trim(http.formvalue("remarks") or "")
-	if remarks == "" then
-		http_write_json({ ok = false, message = i18n.translate("Remark cannot be empty.") })
-		return
-	end
 	local group = api.trim(http.formvalue("group") or "")
 	if group:lower() == "default" then group = "" end
 
-	local proto = tostring(sec.protocol or "")
 	local is_virtual = (proto:find("^_") ~= nil)
 	local old_rmk = tostring(sec.remarks or "")
 	local old_grp = tostring(sec.group or "")
 	local old_addr = tostring(sec.address or "")
-	local old_ov_addr = tostring(sec.override_address or "")
 	local old_port = tostring(sec.port or "")
 	local old_cp = tostring(sec.chain_proxy or "")
 	local old_pre = tostring(sec.preproxy_node or "")
 	local old_to = tostring(sec.to_node or "")
-	local is_sub_node = (tostring(sec.add_mode or "0") == "2")
+	local old_iface = tostring(sec.outbound_iface or "")
+	local old_vals = {}
+	for _, ek in ipairs({ "uuid", "username", "password", "hysteria2_auth_password", "method", "tls", "tls_serverName", "tls_allowInsecure", "ws_host", "httpupgrade_host", "xhttp_host" }) do
+		old_vals[ek] = tostring(sec[ek] or "")
+	end
+	local is_sub_node = (not is_create) and (tostring(sec.add_mode or "0") == "2")
 
-	local addr, port, ov_addr, cp, pre_id, to_id
+	local addr, port, cp, pre_id, to_id, out_iface
+	local raw_uuid = http.formvalue("uuid")
 	if not is_virtual then
 		addr = api.normalize_net_token(http.formvalue("address") or "", "nospace"):gsub("^%[", ""):gsub("%]$", "")
 		port = api.normalize_net_token(http.formvalue("port") or "", "nospace")
-		ov_addr = http.formvalue("override_address")
+		if is_create then
+			if proto == "warp" then
+				if addr == "" then addr = "engage.cloudflareclient.com" end
+				if port == "" then port = "2408" end
+				if remarks == "" then remarks = "Cloudflare WARP" end
+			elseif proto == "masque" then
+				if addr == "" then addr = "162.159.198.1" end
+				if port == "" then port = "443" end
+				if remarks == "" then remarks = "Cloudflare MASQUE" end
+			else
+				if addr == "" then
+					http_write_json({ ok = false, message = i18n.translate("Server address cannot be empty.") })
+					return
+				end
+				if port == "" then
+					http_write_json({ ok = false, message = i18n.translate("Invalid port number.") })
+					return
+				end
+				if proto == "trojan" or proto == "anytls" or (proto == "shadowsocks" and api.trim(http.formvalue("method") or "") ~= "none") then
+					if api.trim(http.formvalue("password") or "") == "" then
+						http_write_json({ ok = false, message = i18n.translate("Password cannot be empty.") })
+						return
+					end
+				elseif proto == "hysteria2" then
+					if api.trim(http.formvalue("hysteria2_auth_password") or "") == "" then
+						http_write_json({ ok = false, message = i18n.translate("Password cannot be empty.") })
+						return
+					end
+				end
+				if remarks == "" then
+					remarks = (PROTO_PRETTY_MAP[proto] or proto:upper()) .. " · " .. addr .. ":" .. port
+				end
+			end
+		elseif remarks == "" then
+			http_write_json({ ok = false, message = i18n.translate("Remark cannot be empty.") })
+			return
+		end
 		if port ~= "" and (not port:match("^%d+$") or tonumber(port) < 1 or tonumber(port) > 65535) then
 			http_write_json({ ok = false, message = i18n.translate("Invalid port number.") })
+			return
+		end
+		if raw_uuid ~= nil and (proto == "vless" or proto == "vmess" or proto == "tuic") and api.trim(raw_uuid) == "" then
+			http_write_json({ ok = false, message = i18n.translate("UUID cannot be empty.") })
 			return
 		end
 		cp = api.trim(http.formvalue("chain_proxy") or "")
 		pre_id = api.trim(http.formvalue("preproxy_node") or "")
 		to_id = api.trim(http.formvalue("to_node") or "")
+		out_iface = api.trim(http.formvalue("outbound_iface") or "")
 		if cp == "1" then
 			local ok_chain, chain_err = api.validate_chain_proxy(id, "1", pre_id)
 			if not ok_chain then
@@ -2986,58 +3061,117 @@ local function save_node_quick()
 				http_write_json({ ok = false, message = chain_err or i18n.translate("Select a valid Landing Node (cannot point to itself).") })
 				return
 			end
+		elseif cp == "3" then
+			if out_iface == "" or not out_iface:match("^[%w%.%_%-:]+$") then
+				http_write_json({ ok = false, message = i18n.translate("Select or enter a valid outbound interface name.") })
+				return
+			end
 		end
+	end
+
+	if is_create then
+		if remarks == "" then remarks = (PROTO_PRETTY_MAP[proto] or proto:upper()) end
+		id = api.gen_random_char()
+		uci:section(c_config, "nodes", id)
+		uci_set(id, "type", "sing-box")
+		uci_set(id, "add_mode", "1")
+		uci_set(id, "protocol", proto)
+		if proto == "trojan" or proto == "anytls" then uci_set(id, "tls", "1") end
+		if proto == "masque" then uci_set(id, "masque_network", "h3") end
+	elseif remarks == "" then
+		http_write_json({ ok = false, message = i18n.translate("Remark cannot be empty.") })
+		return
 	end
 
 	uci_set(id, "remarks", remarks)
 	if group ~= "" then
 		uci_set(id, "group", group)
-	else
+	elseif not is_create then
 		uci:delete(c_config, id, "group")
 	end
 
 	if not is_virtual then
-		if ov_addr ~= nil then
-			ov_addr = api.normalize_net_token(ov_addr, "nospace"):gsub("^%[", ""):gsub("%]$", "")
-			if ov_addr ~= "" then uci_set(id, "override_address", ov_addr) else uci:delete(c_config, id, "override_address") end
-		end
 		if addr ~= "" then
 			uci_set(id, "address", addr)
 		end
 		if port ~= "" then
 			uci_set(id, "port", port)
 		end
+		if proto == "shadowsocks" and http.formvalue("method") ~= nil then
+			local mval = api.trim(http.formvalue("method") or "")
+			if mval ~= "" then uci_set(id, "method", mval) end
+		end
+		if proto == "http" and http.formvalue("tls") ~= nil then
+			if http.formvalue("tls") == "1" then uci_set(id, "tls", "1") else uci:delete(c_config, id, "tls") end
+		end
+		for _, ck in ipairs({ "uuid", "username", "password", "hysteria2_auth_password" }) do
+			local rv = http.formvalue(ck)
+			if rv ~= nil then
+				local cv = api.trim(rv)
+				if cv ~= "" then uci_set(id, ck, cv) else uci:delete(c_config, id, ck) end
+			end
+		end
+		local raw_sni = http.formvalue("tls_serverName")
+		if raw_sni ~= nil then
+			local sni = api.normalize_net_token(raw_sni, "nospace"):gsub("^%[", ""):gsub("%]$", "")
+			if sni ~= "" then uci_set(id, "tls_serverName", sni) else uci:delete(c_config, id, "tls_serverName") end
+			-- Preserve original domain in WS/HTTPUpgrade/XHTTP Host header when switching address to a CDN/relay IP
+			if sni ~= "" and old_addr ~= "" and not api.is_ip(old_addr) and sni == old_addr and addr ~= "" and addr ~= old_addr then
+				local tr = tostring(sec.transport or "")
+				if tr == "ws" and api.trim(tostring(sec.ws_host or "")) == "" then
+					uci_set(id, "ws_host", old_addr)
+				elseif tr == "httpupgrade" and api.trim(tostring(sec.httpupgrade_host or "")) == "" then
+					uci_set(id, "httpupgrade_host", old_addr)
+				elseif tr == "xhttp" and api.trim(tostring(sec.xhttp_host or "")) == "" then
+					uci_set(id, "xhttp_host", old_addr)
+				end
+			end
+		end
+		local raw_insec = http.formvalue("tls_allowInsecure")
+		if raw_insec ~= nil and tostring(sec.reality or "0") ~= "1" then
+			if raw_insec == "1" then uci_set(id, "tls_allowInsecure", "1") else uci:delete(c_config, id, "tls_allowInsecure") end
+		end
 		if cp == "1" then
 			uci_set(id, "chain_proxy", "1")
 			uci_set(id, "preproxy_node", pre_id)
 			uci:delete(c_config, id, "to_node")
+			uci:delete(c_config, id, "outbound_iface")
 		elseif cp == "2" then
 			uci_set(id, "chain_proxy", "2")
 			uci_set(id, "to_node", to_id)
 			uci:delete(c_config, id, "preproxy_node")
+			uci:delete(c_config, id, "outbound_iface")
 		elseif cp == "warp" then
 			uci_set(id, "chain_proxy", "warp")
 			uci:delete(c_config, id, "preproxy_node")
 			uci:delete(c_config, id, "to_node")
+			uci:delete(c_config, id, "outbound_iface")
 		elseif cp == "3" then
 			uci_set(id, "chain_proxy", "3")
+			uci_set(id, "outbound_iface", out_iface)
 			uci:delete(c_config, id, "preproxy_node")
 			uci:delete(c_config, id, "to_node")
 		else
 			uci:delete(c_config, id, "chain_proxy")
 			uci:delete(c_config, id, "preproxy_node")
 			uci:delete(c_config, id, "to_node")
+			uci:delete(c_config, id, "outbound_iface")
 		end
 	end
 
 	local new_sec = uci_get(id) or {}
+	local extra_changed = false
+	for ek, ov in pairs(old_vals) do
+		if tostring(new_sec[ek] or "") ~= ov then extra_changed = true; break end
+	end
 	local conn_changed = (not is_virtual) and (
 		tostring(new_sec.address or "") ~= old_addr
-		or tostring(new_sec.override_address or "") ~= old_ov_addr
 		or tostring(new_sec.port or "") ~= old_port
 		or tostring(new_sec.chain_proxy or "") ~= old_cp
 		or tostring(new_sec.preproxy_node or "") ~= old_pre
 		or tostring(new_sec.to_node or "") ~= old_to
+		or tostring(new_sec.outbound_iface or "") ~= old_iface
+		or extra_changed
 	)
 
 	local locked_str = tostring(new_sec.user_edited or "")
@@ -3058,11 +3192,14 @@ local function save_node_quick()
 		check_track("remarks", old_rmk, new_sec.remarks)
 		check_track("group", old_grp, new_sec.group)
 		check_track("address", old_addr, new_sec.address)
-		check_track("override_address", old_ov_addr, new_sec.override_address)
 		check_track("port", old_port, new_sec.port)
 		check_track("chain_proxy", old_cp, new_sec.chain_proxy)
 		check_track("preproxy_node", old_pre, new_sec.preproxy_node)
 		check_track("to_node", old_to, new_sec.to_node)
+		check_track("outbound_iface", old_iface, new_sec.outbound_iface)
+		for _, ek in ipairs({ "uuid", "username", "password", "hysteria2_auth_password", "method", "tls", "tls_serverName", "tls_allowInsecure", "ws_host", "httpupgrade_host", "xhttp_host" }) do
+			check_track(ek, old_vals[ek], new_sec[ek])
+		end
 		if lock_dirty then
 			locked_str = api.format_user_edited_str(locked)
 			if locked_str ~= "" then
@@ -3136,6 +3273,7 @@ local function save_node_quick()
 
 	http_write_json({
 		ok = true,
+		created = is_create or nil,
 		id = id,
 		remarks = remarks,
 		group = (group ~= "") and group or "default",

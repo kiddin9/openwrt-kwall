@@ -172,9 +172,6 @@ if (window.pwNodeSort)
 		} else if (o.chain_proxy === "warp") {
 			chainHtml = '<span class="pw-chain-flow is-landing" title="' + _kwlT("Chain Flow") + ': ' + remarks + ' ⇒ Cloudflare WARP">☁ <span>⇒</span><span class="pw-chain-flow-name">WARP</span></span>';
 		}
-		if (o.override_address) {
-			chainHtml += '<span class="pw-pill pw-pill-slate" style="font-size:10.5px;" title="' + _kwlT("Override Dial Address (Keep Original SNI)") + ': ' + escape_html(o.override_address) + '">↪ ' + escape_html(o.override_address) + '</span>';
-		}
 		var isNormalNode = String(o.protocol || "").indexOf("_") !== 0;
 		var isFavNode = (o.is_fav === "1");
 		var starBtnHtml = isNormalNode

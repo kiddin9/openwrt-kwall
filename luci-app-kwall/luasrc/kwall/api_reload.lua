@@ -798,11 +798,9 @@ function try_clash_api_hot_reload()
 		if m.vps_id and nft_ready then
 			local nhost = cur_uci:get(c_config, m.vps_id, "address") or ""
 			local ndhost = cur_uci:get(c_config, m.vps_id, "download_address") or ""
-			local nohost = cur_uci:get(c_config, m.vps_id, "override_address") or ""
 			local fargs = {}
 			if nhost ~= "" then fargs[#fargs + 1] = util.shellquote(nhost) end
 			if ndhost ~= "" then fargs[#fargs + 1] = util.shellquote(ndhost) end
-			if nohost ~= "" then fargs[#fargs + 1] = util.shellquote(nohost) end
 			if #fargs > 0 then
 				sys.call("/usr/share/kwall/nftables.sh filter_vps_addr " .. table.concat(fargs, " ") .. " >/dev/null 2>&1")
 			end

@@ -2091,9 +2091,9 @@ local match_fields = {
 	-- 路径及服务名称
 	ws_path = 5, http_path = 5, xhttp_path = 5, httpupgrade_path = 5,
 	grpc_serviceName = 5, masque_path = 5,
-	-- 请求域名、SNI 及优选覆盖地址
+	-- 请求域名及 SNI
 	ws_host = 5, http_host = 5, xhttp_host = 5, httpupgrade_host = 5,
-	tls_serverName = 5, shadowtls_serverName = 5, override_address = 5,
+	tls_serverName = 5, shadowtls_serverName = 5,
 	-- 协议及传输方式，仅作辅助
 	protocol = 1, transport = 1, method = 1, flow = 1
 }
@@ -2625,7 +2625,7 @@ local function update_node(manual)
 						end
 					end
 					for old_k, _ in pairs(old_sec) do
-						if old_k:sub(1, 1) ~= "." and old_k ~= "user_edited" and old_k ~= "sub_orig" and old_k ~= "is_fav" and old_k ~= "override_address" and old_k ~= "override_port" and values[old_k] == nil then
+						if old_k:sub(1, 1) ~= "." and old_k ~= "user_edited" and old_k ~= "sub_orig" and old_k ~= "is_fav" and values[old_k] == nil then
 							if locked_set[old_k] then
 								if orig_tbl[old_k] ~= "__nil__" then
 									orig_tbl[old_k] = "__nil__"
@@ -2724,12 +2724,6 @@ local function update_node(manual)
 				local target_nid = newly_added_by_grp_rmk[mig_k]
 				if target_nid then
 					if old_s.is_fav == "1" then uci_set(target_nid, "is_fav", "1") end
-					if old_s.override_address and old_s.override_address ~= "" then
-						uci_set(target_nid, "override_address", old_s.override_address)
-						if old_s.override_port and old_s.override_port ~= "" then
-							uci_set(target_nid, "override_port", old_s.override_port)
-						end
-					end
 					newly_added_by_grp_rmk[mig_k] = nil
 				end
 			end

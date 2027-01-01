@@ -365,11 +365,38 @@ const shunt = {
 
 			const fullLink = document.getElementById("pw_dr_full_link");
 			if (fullLink) {
+				fullLink.style.display = "";
 				if (drCurrentId) {
 					fullLink.href = EXTEDIT_BASE + "/" + encodeURIComponent(drCurrentId) + (FROM_QUERY ? ("?" + FROM_QUERY) : "");
-					fullLink.style.display = "";
+					fullLink.onclick = null;
 				} else {
-					fullLink.style.display = "none";
+					fullLink.href = "#";
+					fullLink.onclick = function(ev) {
+						if (ev) ev.preventDefault();
+						const rand6 = Math.random().toString(36).slice(2, 8).padEnd(6, "a");
+						const draftId = "spl_new_" + rand6;
+						const qp = new URLSearchParams(FROM_QUERY || "");
+						const rmkVal = (document.getElementById("pw_dr_remarks")?.value || "").trim();
+						const nodeVal = document.getElementById("pw_dr_node")?.value || "_default";
+						if (rmkVal) qp.set("remarks", rmkVal);
+						if (nodeVal) qp.set("node", nodeVal);
+						if (drInsertBeforeId) qp.set("before", drInsertBeforeId);
+						try {
+							if (window.sessionStorage) {
+								sessionStorage.setItem("kwl_seed_" + draftId, JSON.stringify({
+									ts: Date.now(),
+									fields: {
+										domains: document.getElementById("pw_dr_domains")?.value || "",
+										ip_cidrs: document.getElementById("pw_dr_ips")?.value || "",
+										port: (document.getElementById("pw_dr_port")?.value || "").trim(),
+										auto_keyword: (document.getElementById("pw_dr_auto_kw")?.value || "").trim()
+									}
+								}));
+							}
+						} catch (e) {}
+						const qs = qp.toString();
+						window.location.href = EXTEDIT_BASE + "/" + encodeURIComponent(draftId) + (qs ? ("?" + qs) : "");
+					};
 				}
 			}
 
@@ -871,20 +898,16 @@ const shunt = {
 			}
 			const secRoot = (tbl.closest && tbl.closest(".cbi-section")) || tbl;
 			const createWrap = tbl.querySelector(".cbi-section-create") || (secRoot && secRoot.querySelector && secRoot.querySelector(".cbi-section-create"));
-			if (createWrap && !createWrap.querySelector(".pw-quick-add-shunt")) {
-				const addBtn = createWrap.querySelector('.cbi-button-add:not(.pw-quick-add-shunt), input[name^="cbi.cts."], button[name^="cbi.cts."]');
-				if (addBtn && addBtn.parentNode) {
-					const qAddBtn = document.createElement("input");
-					qAddBtn.type = "button";
-					qAddBtn.className = "btn cbi-button cbi-button-action pw-quick-add-shunt";
-					qAddBtn.value = "" + _kwlT("Quick Add") + "";
-					qAddBtn.title = "" + _kwlT("Open the in-place drawer to add a shunt rule without leaving this page") + "";
-					qAddBtn.style.marginRight = "8px";
-					qAddBtn.addEventListener("click", function(ev) {
+			if (createWrap) {
+				const addBtn = createWrap.querySelector('.cbi-button-add, input[name^="cbi.cts."], button[name^="cbi.cts."]');
+				if (addBtn && addBtn.getAttribute("data-pw-drawer-bound") !== "1") {
+					addBtn.setAttribute("data-pw-drawer-bound", "1");
+					if (addBtn.tagName === "INPUT") addBtn.type = "button";
+					addBtn.title = "" + _kwlT("Open the in-place drawer to add a shunt rule without leaving this page") + "";
+					addBtn.addEventListener("click", function(ev) {
 						if (ev) { ev.preventDefault(); ev.stopPropagation(); }
 						window.pwOpenShuntDrawer("__new__", false);
 					});
-					addBtn.parentNode.insertBefore(qAddBtn, addBtn);
 				}
 			}
 			tbl.querySelectorAll("tr.cbi-section-table-row").forEach(function(row) {
