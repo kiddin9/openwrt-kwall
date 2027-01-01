@@ -2,8 +2,6 @@
 local map = self.map
 local api = map.api
 local fs = api.fs
-local has_old_geosite = fs.access("/tmp/kwall_bak_v2ray/geosite.dat")
-local geo_dir = ((api.uci_get_c("@global_rules[0]", "v2ray_location_asset") or "/usr/share/v2ray/"):gsub("/+$", "")) .. "/"
 
 local function fmt_size(bytes)
 	bytes = tonumber(bytes) or 0
@@ -50,15 +48,10 @@ local rule_items = {
 	{ key = "chnroute", label = "China IPv4 (chnroute)", info = inspect_rule_file("/usr/share/kwall/rules/chnroute", false) },
 	{ key = "chnroute6", label = "China IPv6 (chnroute6)", info = inspect_rule_file("/usr/share/kwall/rules/chnroute6", false) },
 }
-local geosite_label = "Geosite (geosite.dat · " .. translate("for geosite: tag expansion") .. ")"
-local geosite_disp_path = fs.access(geo_dir .. "geosite.dat") and (geo_dir .. "geosite.dat")
-	or (fs.access("/tmp/etc/kwall_assets/geosite.dat") and "/tmp/etc/kwall_assets/geosite.dat" or (geo_dir .. "geosite.dat"))
-rule_items[#rule_items + 1] = { key = "geosite", label = geosite_label, info = inspect_rule_file(geosite_disp_path, true) }
-
 local sec_id = section or api.resolve_uci_section(map.uci, map.config, "@global_rules[0]", false)
 local checked_cnt = 0
 for _, item in ipairs(rule_items) do
-	local def_chk = (item.key == "geosite") and "0" or "1"
+	local def_chk = "1"
 	item.checked = (tostring(map:get(sec_id, item.key .. "_update") or def_chk) == "1")
 	if item.checked then checked_cnt = checked_cnt + 1 end
 end
@@ -160,9 +153,7 @@ end
 		</div>
 		<div class="pw-rule-actions">
 			<input class="btn cbi-button cbi-button-apply" type="button" id="update_rules_btn" onclick="update_rules(this)" value="<%:Update Selected%>" />
-			<% if has_old_geosite then %>
-			<input class="btn cbi-button cbi-button-reset" type="button" onclick="rollback_rules(this, 'geosite')" value="<%:Rollback%> Geosite" />
-			<% end %>
+			<a class="btn cbi-button cbi-button-neutral" href="<%=api.url('log')%>?type=diag&mode=srs" style="text-decoration:none;">📦 <%:Rule-Set Inspector%> →</a>
 		</div>
 		<div id="pw_ext_rulesets_wrap" style="display:none;margin-top:14px;padding-top:12px;border-top:1px solid rgba(127,127,127,0.2);">
 			<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">

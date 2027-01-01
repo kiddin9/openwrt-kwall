@@ -279,7 +279,7 @@ function build_hot_reload_state(custom_uci)
 		fw_parts[#fw_parts + 1] = "fo_anchor:" .. fo_anchor .. "|" .. tostring(get_cache_var("FAILOVER_BACKEND") or "")
 	end
 	if is_shunt and gn then
-		local tk = (tostring(gn.simple_takeover or "1") ~= "0") and "1" or "0"
+		local tk = "1"
 		local fd = is_fakedns_enabled(gn, cur_uci) and "1" or "0"
 		local is_rh_cur = (tostring(cur_uci:get(c_config, "@global[0]", "network_mode") or "") == "returnhome")
 		local kb_mode = tostring(gn.simple_kernel_bypass or "auto")
@@ -658,7 +658,7 @@ function prepare_fast_core_reload_files(custom_uci, opts)
 		cargs.log_file = cng_log_on and (acl_dir .. "/chinadns_ng.log") or "/dev/null"
 		local raw_dtag = tostring(cur_uci:get(c_config, "@global[0]", "chinadns_ng_default_tag") or cargs.default_tag or "none")
 		cargs.default_tag = (raw_dtag == "smart" or raw_dtag == "") and "none" or raw_dtag
-		cargs.filter_https = tostring(cur_uci:get(c_config, "@global[0]", "force_https_soa") or cargs.filter_https or "0")
+		cargs.filter_https = "0"
 
 		pcall(remove, TMP_PATH .. "/vpslist")
 		local helper_cng = "/usr/share/" .. c_config .. "/helper_chinadns_add.lua"
@@ -814,9 +814,12 @@ function try_clash_api_hot_reload()
 		end
 	end
 
-	-- Flush Sing-Box in-memory DNS & FakeIP caches so reconnecting flows resolve fresh regional CDN IPs immediately
+	-- Flush Sing-Box in-memory DNS & FakeIP caches (plus dynamic kernel DNS sets when ChinaDNS-NG is active)
 	pcall(hot_clash_req, api_port, secret, "POST", "/cache/dns/flush")
 	pcall(hot_clash_req, api_port, secret, "POST", "/cache/fakeip/flush")
+	if get_cache_var("GLOBAL_DNS_BACKEND") == "chinadns-ng" then
+		pcall(flush_dynamic_nftsets, true)
+	end
 
 	-- Selectively close active proxy connections traversing mutated selectors (leaving domestic direct connections 100% intact)
 	local cdata = hot_clash_req(api_port, secret, "GET", "/connections")
@@ -915,6 +918,23 @@ function prepare_preflight_check_file(out_path, custom_uci, opts)
 		return 3
 	end
 	return 1
+end
+
+local DYNAMIC_DNS_NFTSETS = {
+	"kwl_shunt", "kwl_gfw", "kwl_chn", "kwl_black", "kwl_white", "kwl_block",
+	"kwl_shunt6", "kwl_gfw6", "kwl_chn6", "kwl_black6", "kwl_white6", "kwl_block6",
+}
+
+function flush_dynamic_nftsets(reload_dnsmasq)
+	local cmds = {}
+	for _, sname in ipairs(DYNAMIC_DNS_NFTSETS) do
+		cmds[#cmds + 1] = "nft flush set inet " .. c_config .. " " .. sname .. " 2>/dev/null"
+	end
+	if reload_dnsmasq then
+		cmds[#cmds + 1] = "killall -HUP dnsmasq 2>/dev/null"
+	end
+	sys.call(table.concat(cmds, "; "))
+	return true
 end
 
 try_hot_reload = try_clash_api_hot_reload

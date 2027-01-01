@@ -747,7 +747,7 @@ start_global() {
 					NEXT_DNS_LISTEN_PORT=$(expr $REALIP_DNS_PORT + 1)
 				fi
 			fi
-			_args="${_args} remote_rewrite_ttl=$(config_n_get @global[0] remote_rewrite_ttl)"
+			_args="${_args} remote_rewrite_ttl=$(config_n_get @global[0] remote_rewrite_ttl 30)"
 		}
 		_args="${_args} use_direct_list=$USE_DIRECT_LIST use_proxy_list=$USE_PROXY_LIST use_block_list=$USE_BLOCK_LIST use_gfw_list=$USE_GFW_LIST chn_list=$CHN_LIST"
 		if [ "${SIMPLE_TRAFFIC_TAKEOVER:-$SIMPLE_DNS_PASSTHROUGH}" = "1" ]; then
@@ -1732,7 +1732,7 @@ start_dns() {
 				USE_FAKEDNS=0
 				echolog "  * 当前处于智能优选或跨进程透明代理模式，独立 DNS 进程不共享 FakeIP 映射表，已自动回退为真实远程 DNS 解析。"
 			}
-			_args="${_args} remote_rewrite_ttl=$(config_n_get @global[0] remote_rewrite_ttl)"
+			_args="${_args} remote_rewrite_ttl=$(config_n_get @global[0] remote_rewrite_ttl 30)"
 			local _remote_dns_client_ip=$(config_n_get @global[0] remote_dns_client_ip)
 			[ -n "${_remote_dns_client_ip}" ] && _args="${_args} remote_dns_client_ip=${_remote_dns_client_ip}"
 			local v2ray_dns_mode=$(config_n_get @global[0] v2ray_dns_mode doh)
@@ -1882,7 +1882,7 @@ start_dns() {
 			_default_tag=$(config_n_get @global[0] chinadns_ng_default_tag none) \
 			_no_logic_log=0 \
 			_node=${NODE} \
-			_filter_https=$(config_n_get @global[0] force_https_soa 0) \
+			_filter_https=0 \
 			_log=$(config_n_get @global[0] log_chinadns_ng 0) \
 			_returnhome=${_global_rh} || {
 			china_ng_listen=0
@@ -2400,15 +2400,9 @@ get_config() {
 	CLIENT_PROXY=$(config_n_get @global[0] client_proxy 1)
 	SIMPLE_TRAFFIC_TAKEOVER=0
 	SIMPLE_DNS_PASSTHROUGH=0
-	DNS_MODE=$(config_n_get @global[0] dns_mode sing-box)
-	DNS_MODE_AUTO=$(config_n_get @global[0] dns_mode_auto 1)
-	if [ "$DNS_MODE_AUTO" != "0" ] && [ "$DNS_MODE" != "tcp" ] && [ "$DNS_MODE" != "udp" ]; then
-		if [ -n "$SINGBOX_BIN" ]; then
-			DNS_MODE="sing-box"
-		else
-			DNS_MODE="tcp"
-		fi
-	elif [ "$DNS_MODE" = "sing-box" ] && [ -z "$SINGBOX_BIN" ]; then
+	if [ -n "$SINGBOX_BIN" ]; then
+		DNS_MODE="sing-box"
+	else
 		DNS_MODE="tcp"
 	fi
 	local _init_v2_proto=$(config_n_get @global[0] v2ray_dns_mode doh)
@@ -2522,7 +2516,7 @@ get_config() {
 			LOCALHOST_UDP_PROXY_MODE=$UDP_PROXY_MODE
 		}
 	fi
-	if [ "$MODE_OVERRIDE_ACTIVE" != "direct" ] && [ "$ENABLED_DEFAULT_ACL" = "1" ] && [ "$(config_n_get $NODE protocol)" = "_shunt" ] && [ "$(config_n_get $NODE simple_takeover 1)" = "1" ]; then
+	if [ "$MODE_OVERRIDE_ACTIVE" != "direct" ] && [ "$ENABLED_DEFAULT_ACL" = "1" ] && [ "$(config_n_get $NODE protocol)" = "_shunt" ]; then
 		SIMPLE_TRAFFIC_TAKEOVER=1
 		USE_DIRECT_LIST=0
 		USE_PROXY_LIST=0

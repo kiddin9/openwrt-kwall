@@ -14,6 +14,7 @@ function set_default_cbi()
 	local default_get = Map.get
 	local default_set = Map.set
 	local default_del = Map.del
+	local default_map_parse = Map.parse
 	function Map.__init__(self, config, ...)
 		if not config then config = c_config end
 		if config == c_config and finded_com("sing-box") and not uci_get_c("simpleshunt") then
@@ -35,11 +36,35 @@ function set_default_cbi()
 	end
 	function Map.set(self, section, option, value)
 		local real_sec = section and resolve_uci_section(self.uci, self.config, section, true) or section
+		if option ~= nil and type(value) ~= "table" then
+			local cur = default_get(self, real_sec, option)
+			if cur ~= nil and type(cur) ~= "table" and tostring(cur) == tostring(value) then
+				return true
+			end
+		end
 		return default_set(self, real_sec, option, value)
 	end
 	function Map.del(self, section, option)
 		local real_sec = section and resolve_uci_section(self.uci, self.config, section, false) or section
+		if option ~= nil and default_get(self, real_sec, option) == nil then
+			return false
+		end
 		return default_del(self, real_sec, option)
+	end
+	if type(default_map_parse) == "function" then
+		function Map.parse(self, readinput, ...)
+			local http = require "luci.http"
+			for _, child in ipairs(self.children or {}) do
+				if child and child.addremove and child.extedit and type(child.sectiontype) == "string" and type(child.create) == "function" then
+					local cts_key = "cbi.cts." .. tostring(self.config) .. "." .. child.sectiontype .. "."
+					if http.formvalue(cts_key) ~= nil then
+						child:create()
+						return self.state
+					end
+				end
+			end
+			return default_map_parse(self, readinput, ...)
+		end
 	end
 	function Map.foreach(self, stype, func)
 		self.uci:foreach(self.config, stype, func)
@@ -88,6 +113,70 @@ function set_default_cbi()
 	function TextValue.__init__(self, ...)
 		default_tval_init(self, ...)
 		self.template = appname .. "/cbi/tvalue"
+	end
+
+
+	-- Skip writing unmodified default values into UCI when option is currently nil in UCI (and not forcewrite)
+	local AbstractValue = cbi.AbstractValue
+	local default_absval_parse = AbstractValue and AbstractValue.parse
+	if AbstractValue and type(default_absval_parse) == "function" then
+		function AbstractValue.parse(self, section, novld)
+			if not self.forcewrite and section and self.map then
+				local fval = self:formvalue(section)
+				if type(fval) == "string" and fval ~= "" then
+					local opt_key = self.rewrite_option or self.config_option or self.option
+					if type(opt_key) == "string" and opt_key ~= "" then
+						local raw_stored = (opt_key:sub(1, 1) ~= "_") and self.map:get(section, opt_key) or nil
+						if raw_stored ~= nil then
+							if type(raw_stored) ~= "table" and tostring(raw_stored) == fval then
+								return
+							end
+						else
+							local cv = (not self.rawhtml) and self:cfgvalue(section) or nil
+							local eff_def = (cv ~= nil) and cv or self.default
+							if eff_def ~= nil and type(eff_def) ~= "table" and fval == tostring(eff_def) then
+								return
+							end
+						end
+					end
+				end
+			end
+			return default_absval_parse(self, section, novld)
+		end
+	end
+
+	local Flag = cbi.Flag
+	local default_flag_parse = Flag and Flag.parse
+	if Flag and type(default_flag_parse) == "function" then
+		function Flag.parse(self, section, novld)
+			if not self.forcewrite and section and self.map then
+				local cbe_name = "cbi.cbe." .. tostring(self.config) .. "." .. tostring(section) .. "." .. tostring(self.option)
+				local has_cbe = (type(self.map.formvalue) == "function") and (self.map:formvalue(cbe_name) ~= nil) or false
+				local raw_fv = self:formvalue(section)
+				if has_cbe or raw_fv ~= nil then
+					local dis_v = tostring(self.disabled or "0")
+					local en_v = tostring(self.enabled or "1")
+					local is_on = (raw_fv ~= nil and raw_fv ~= false and tostring(raw_fv) ~= "" and tostring(raw_fv) ~= dis_v)
+					local fval = is_on and en_v or dis_v
+					local opt_key = self.rewrite_option or self.config_option or self.option
+					if type(opt_key) == "string" and opt_key ~= "" then
+						local raw_stored = (opt_key:sub(1, 1) ~= "_") and self.map:get(section, opt_key) or nil
+						if raw_stored ~= nil then
+							if tostring(raw_stored) == fval then
+								return
+							end
+						else
+							local cv = (not self.rawhtml) and self:cfgvalue(section) or nil
+							local eff_def = (cv ~= nil) and tostring(cv) or tostring(self.default or dis_v)
+							if fval == eff_def then
+								return
+							end
+						end
+					end
+				end
+			end
+			return default_flag_parse(self, section, novld)
+		end
 	end
 
 	--DynamicList

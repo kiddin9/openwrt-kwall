@@ -450,9 +450,7 @@ local simple_takeover_map = {}
 local simple_node_map = {}
 for _, v in ipairs(shunt_list) do
 	simple_node_map[v.id] = true
-	if m:get(v.id, "simple_takeover") ~= "0" then
-		simple_takeover_map[v.id] = true
-	end
+	simple_takeover_map[v.id] = true
 end
 
 local function is_form_simple_takeover(sec)

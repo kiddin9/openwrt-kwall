@@ -394,7 +394,7 @@ const shunt = {
 								}));
 							}
 						} catch (e) {}
-						const qs = qp.toString();
+						const qs = qp.toString().replace(/\+/g, "%20");
 						window.location.href = EXTEDIT_BASE + "/" + encodeURIComponent(draftId) + (qs ? ("?" + qs) : "");
 					};
 				}
@@ -687,7 +687,7 @@ const shunt = {
 		}
 
 		const ADV_OPTS = [
-			"type", "simple_takeover", "simple_kernel_bypass",
+			"type", "simple_kernel_bypass",
 			"domainStrategy", "domainMatcher",
 			"health_check_interval", "failback_tolerance",
 			"_div_spl_rs", "ruleset_url_base", "ruleset_update_interval"
@@ -812,7 +812,6 @@ const shunt = {
 		function syncSimpleHeaderDepends() {
 			const defVal = readCbiValue("" + __KWL_C_include_simple_shunt_options_0.V.section_id + "", "default_node", "_direct") || "_direct";
 			const isProxyDef = !isSpecialShuntTarget(defVal, false);
-			const isTakeoverOn = readCbiChecked("" + __KWL_C_include_simple_shunt_options_0.V.section_id + "", "simple_takeover", true);
 
 			const fbRow = findSimpleRow("default_fallback_nodes");
 			if (fbRow) {
@@ -832,9 +831,7 @@ const shunt = {
 				const row = findSimpleRow(opt);
 				if (!row) return;
 				let hide = false;
-				if (opt === "simple_kernel_bypass") {
-					hide = !isTakeoverOn;
-				} else if (opt === "ruleset_update_interval") {
+				if (opt === "ruleset_update_interval") {
 					hide = isLocalRs;
 				}
 				row.classList.toggle("shunt_hidden", hide);

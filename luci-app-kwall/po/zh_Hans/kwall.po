@@ -8936,3 +8936,276 @@ msgstr "返回列表"
 
 msgid "Server Address cannot be empty."
 msgstr "服务器地址不能为空。"
+
+msgid "New Local Socks Instance"
+msgstr "新建本地 Socks 实例"
+
+msgid "Edit Local Socks Instance"
+msgstr "编辑本地 Socks 实例"
+
+msgid "Socks instance does not exist."
+msgstr "该本地 Socks 实例不存在。"
+
+msgid "HTTP Listen Port %d is already occupied by another Local Socks instance."
+msgstr "HTTP 监听端口 %d 已被另一个本地 Socks 实例占用。"
+
+msgid "Local Socks instance created."
+msgstr "本地 Socks 实例已创建。"
+
+msgid "Local Socks instance saved."
+msgstr "本地 Socks 实例已保存。"
+
+msgid "Local Socks instance saved and applied."
+msgstr "本地 Socks 实例已保存并立即生效。"
+
+msgid "Save & Apply"
+msgstr "保存并应用"
+
+msgid "LAN Accessible"
+msgstr "局域网可连"
+
+msgid "Localhost Only"
+msgstr "仅本机"
+
+msgid "Saving..."
+msgstr "正在保存..."
+
+msgid "New Server User"
+msgstr "新建服务端用户"
+
+msgid "Edit Server User"
+msgstr "编辑服务端用户"
+
+msgid "Server user does not exist."
+msgstr "该服务端用户不存在。"
+
+msgid "Invalid UUID format."
+msgstr "UUID 格式无效（需符合标准 36 位 UUID 格式）。"
+
+msgid "Invalid Base64 key format."
+msgstr "密钥格式无效（需为合法的 Base64 编码）。"
+
+msgid "Invalid Allowed IPs entry: %s"
+msgstr "允许的 IP 条目格式无效：%s"
+
+msgid "Random"
+msgstr "随机"
+
+msgid "WireGuard Peer Keys (Optional)"
+msgstr "WireGuard 客户端密钥（可选）"
+
+msgid "Authorized by Servers"
+msgstr "已授权服务器实例"
+
+msgid "Server user created."
+msgstr "服务端用户已创建。"
+
+msgid "Server user saved."
+msgstr "服务端用户已保存。"
+
+msgid "Server user saved and applied."
+msgstr "服务端用户已保存并立即生效。"
+
+msgid "New Server Instance"
+msgstr "新建服务器实例"
+
+msgid "Edit Server Instance"
+msgstr "编辑服务器实例"
+
+msgid "Server instance does not exist."
+msgstr "该服务器实例不存在。"
+
+msgid "Also Enable Server-Side Main Switch"
+msgstr "同步开启「服务端」总开关"
+
+msgid "Server-Side main switch is currently off. Keep checked to start this server instance immediately upon Save & Apply."
+msgstr "当前「服务端」总开关未开启，保持勾选可在点击保存并应用时同步开启总开关并立即启动该实例。"
+
+msgid "Authorized Users"
+msgstr "授权用户"
+
+msgid "No users created yet — fill below to create & bind one automatically:"
+msgstr "当前尚未创建任何用户，填写下方信息即可顺便新建并自动绑定："
+
+msgid "+ Create & Bind New User"
+msgstr "+ 新建并绑定账号"
+
+msgid "New Username"
+msgstr "新用户名"
+
+msgid "New Password"
+msgstr "新密码"
+
+msgid "Optional (leave unchecked for no authentication)"
+msgstr "可选（不勾选则为免账密开放模式）"
+
+msgid "Required (select at least one user or create one below)"
+msgstr "必选（请至少勾选 1 个授权用户，或在下方直接新建）"
+
+msgid "Please select at least one authorized user (or create a new user inline)."
+msgstr "请至少勾选一个授权用户（或点击“+ 新建并绑定账号”直接创建）。"
+
+msgid "Shadowsocks password/key cannot be empty."
+msgstr "Shadowsocks 主密码 / 密钥不能为空。"
+
+msgid "Destination address and valid port (1-65535) are required for Direct forwarding."
+msgstr "端口转发模式必须填写有效的目标地址与目标端口（1-65535）。"
+
+msgid "Certificate Mode"
+msgstr "证书配置方式"
+
+msgid "Paste / 1-Click Self-Signed PEM (Recommended)"
+msgstr "直接粘贴 / 一键生成自签 PEM（免传文件，推荐）"
+
+msgid "Router Local Certificate File Paths"
+msgstr "路由器本地证书文件路径"
+
+msgid "1-Click Self-Signed Cert (10Y)"
+msgstr "一键生成 10 年自签证书"
+
+msgid "Failed to generate self-signed TLS certificate."
+msgstr "生成自签 TLS 证书失败。"
+
+msgid "Auto Allow WAN Port in Firewall"
+msgstr "防火墙自动放行 WAN 端口"
+
+msgid "Automatically open this TCP/UDP port on WAN via procd in-memory fw4 rule (zero /etc/config/firewall clutter)."
+msgstr "通过 procd 内存态规则自动在 fw4 放行该端口的 WAN 入站 TCP/UDP 流量（不污染 /etc/config/firewall）。"
+
+msgid "Accept LAN Access (Home-Access Mode)"
+msgstr "允许访问局域网内网（回家模式）"
+
+msgid "Allow connected clients to access router admin & LAN devices (enable for self-hosted home-access nodes)."
+msgstr "允许连入的客户端访问路由器后台与局域网 NAS/内网设备（自建回家节点建议开启）。"
+
+msgid "Advanced transport / REALITY / tunnel fields are configured on this instance and will be preserved intact on quick save."
+msgstr "当前实例包含多传输层 / REALITY / 隧道等进阶参数，抽屉内快速保存将完整保留所有进阶字段。"
+
+msgid "Full Protocol Settings →"
+msgstr "完整协议配置 →"
+
+msgid "This server protocol includes REALITY keypairs, transport layers, or tunnel subnets. Confirm remarks & port above and click Continue — canceling leaves zero blank config residue."
+msgstr "该服务端协议包含 REALITY 密钥对、多传输层或隧道网段等进阶参数；确认上方备注与监听端口后点击右下角继续，中途取消不会产生空白配置残留。"
+
+msgid "Server instance created."
+msgstr "服务器实例已创建。"
+
+msgid "Server instance saved."
+msgstr "服务器实例已保存。"
+
+msgid "Server instance saved and applied."
+msgstr "服务器实例已保存并立即生效。"
+
+msgid "Tune"
+msgstr "调优"
+
+msgid "Device Policy Fine-Tuning"
+msgstr "设备策略精细调优"
+
+msgid "Add Offline Device / Subnet Rule"
+msgstr "添加离线设备 / 网段规则"
+
+msgid "Binding Identifier"
+msgstr "设备绑定标识"
+
+msgid "Bind by MAC Address (Recommended, survives DHCP IP changes)"
+msgstr "按 MAC 地址固定（推荐，DHCP 租约换 IP 不失效）"
+
+msgid "Match by IP Address"
+msgstr "按 IP 地址匹配"
+
+msgid "MAC, IPv4/IPv6, or CIDR Subnet"
+msgstr "MAC 地址、IPv4/IPv6 或 CIDR 网段"
+
+msgid "Device Remark / Alias"
+msgstr "设备备注 / 别名"
+
+msgid "Optional friendly name (e.g. Living Room PS5 / Synology NAS)"
+msgstr "可选自定义名称（如：客厅 PS5 / 群晖 NAS）"
+
+msgid "Traffic Flow & Outbound Target"
+msgstr "流向与出口策略"
+
+msgid "Kernel Port Interception Scope"
+msgstr "内核端口接管范围"
+
+msgid "Follow Global Forwarding Ports (Default)"
+msgstr "跟随全局转发端口设置（默认）"
+
+msgid "Game Console Full-Port Accel (Non-CN TCP+UDP 1:65535)"
+msgstr "游戏主机全端口加速（非大陆 TCP+UDP 1:65535 全接管）"
+
+msgid "Custom Proxied Ports Only (Other High Ports Direct for NAT1)"
+msgstr "自定义仅代理端口（其余高端口内核直连保联机 NAT1）"
+
+msgid "DNS & FakeIP Control"
+msgstr "DNS 与 FakeIP 控制"
+
+msgid "Bypass FakeIP (Force Real DNS IP)"
+msgstr "禁用 FakeIP（强制返回真实 DNS IP）"
+
+msgid "Skip 198.18.x.x virtual IPs and return real DNS answers directly (recommended for PS5 / Switch / Xbox / banking apps; reconnect Wi-Fi once after toggling)."
+msgstr "跳过 198.18.x.x 虚拟 IP 并直接向该设备返回真实解析结果（推荐 PS5 / Switch / Xbox 主机开启；切换后重连一次设备 Wi-Fi 即可刷新缓存）。"
+
+msgid "Reset to Default"
+msgstr "恢复默认"
+
+msgid "Save & Hot-Apply"
+msgstr "保存并热生效"
+
+msgid "Web Only (80,443)"
+msgstr "仅网页 (80,443)"
+
+msgid "Common Ports"
+msgstr "常用端口"
+
+msgid "All (1:65535)"
+msgstr "全端口 (1:65535)"
+
+msgid "All Direct"
+msgstr "全部直连"
+
+msgid "Static DHCP Lease"
+msgstr "静态 DHCP 租约"
+
+msgid "Kernel-level mainland China IP direct bypass and hardware/software flow offload tuning"
+msgstr "中国大陆 IP 防火墙内核级直通绕过与软/硬件流量卸载调优"
+
+msgid "Domestic and overseas DNS shunting and fallback policies are currently handled directly inside the Simple Shunt core; DNS Redirect, Filter Proxy Host IPv6, EDNS, Browser DoH Blocking, and FakeDNS below remain effective."
+msgstr "当前国内外 DNS 分流与兜底策略均由「简洁分流」核心内部直接处理；下方的 DNS 重定向、过滤代理域名 IPv6、EDNS、浏览器私有 DoH 拦截及 FakeDNS 依然全局生效。"
+
+msgid "Excluded No-Redir Ports"
+msgstr "排除不转发端口"
+
+msgid "Configure Excluded TCP / UDP No-Redir Ports"
+msgstr "配置排除不转发的 TCP / UDP 端口"
+
+msgid "Hide Excluded TCP / UDP No-Redir Ports"
+msgstr "收起排除不转发的 TCP / UDP 端口"
+
+msgid "Global destination port exemptions bypassed directly in kernel before transparent proxy (prefer Per-Device Fine-Tuning or Local Service Direct Bypass for device/daemon rules)."
+msgstr "在进入透明代理前由内核直接放行的全局目标端口豁免（单设备或路由器本机进程豁免建议优先使用「设备访问控制」调优抽屉或上方本机直连胶囊）。"
+
+msgid "Sing-Box Simple Shunt automatically downloads and refreshes .srs rule sets on demand according to Shunt Parameters; the GFW/China domain & IP libraries below serve single-node routing presets and kernel Mainland IP Acceleration."
+msgstr "Sing-Box 简洁分流已按「分流参数」自动按需下载与刷新 .srs 规则集；下方的 GFW / 中国域名与大陆 IP 库仅服务于单节点分流预设与内核大陆网段加速。"
+
+msgid "Server instances listen on local sockets immediately without waiting for WAN dial-up (keep 0s for instant recovery after reboot; add delay only if certificates reside on slow external USB storage)."
+msgstr "服务端实例绑定本地端口无需等待 WAN 拨号（保持 0 秒可在路由器重启后立即恢复连入；仅当证书存放于慢速外置 USB 存储时按需设延迟）。"
+
+msgid "Lookup Rule-Sets"
+msgstr "反查规则集"
+
+msgid "Enter domain or IP to reverse-lookup across Custom/Built-in lists, Simple Shunt rules & cached .srs rule-sets (e.g. api.openai.com / 91.108.56.1)"
+msgstr "输入域名或 IP 反查自定义/内置列表、简洁分流规则及本地已缓存 .srs 规则集（如 api.openai.com / 91.108.56.1）"
+
+msgid "Enter a domain or IP above (or click a quick target) to reverse-lookup matching rule-sets, or pick a .srs / base rule file in the toolbar to decompile and preview."
+msgstr "在上方输入域名或 IP（或点击快捷目标）即可反查命中的分流列表与 .srs 规则集，也可在工具栏选择规则集直接解包预览。"
+
+msgid "Filter log keywords..."
+msgstr "筛选日志关键词..."
+
+msgid "DNS shunting runs natively inside Sing-Box under Simple Shunt; switched to Core Log."
+msgstr "简洁分流下 DNS 由 Sing-Box 核心原生接管，已定位至核心日志。"
+
+msgid "Smart Optimal is currently disabled; no probe or failover logs have been generated yet."
+msgstr "当前未启用智能优选，暂无优选探针与故障切换日志。"

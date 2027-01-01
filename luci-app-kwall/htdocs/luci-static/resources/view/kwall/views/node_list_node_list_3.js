@@ -655,7 +655,7 @@ window.pwCloseNodeJsonModal = function() {
 			}
 		}
 		window.pwSaveNodeListReturnState && window.pwSaveNodeListReturnState(draftId);
-		window.location.href = '' + __KWL_C_node_list_node_list_3.V.url_node_config + '/' + encodeURIComponent(draftId) + '?' + qp.toString();
+		window.location.href = '' + __KWL_C_node_list_node_list_3.V.url_node_config + '/' + encodeURIComponent(draftId) + '?' + qp.toString().replace(/\+/g, '%20');
 	};
 
 	function pwAppendNqdExtraFields(target, isFormData) {

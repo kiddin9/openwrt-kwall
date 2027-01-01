@@ -22,7 +22,7 @@ if not m:get(arg[1]) then
 		return
 	end
 	local http = require "luci.http"
-	local q_proto = api.trim(http.formvalue("protocol") or http.formvalue("pw_protocol") or ""):lower()
+	local q_proto = api.trim(http.formvalue("pw_protocol") or http.formvalue("protocol") or ""):lower()
 	if not VALID_DRAFT_PROTOS[q_proto] then q_proto = "vless" end
 	local q_group = api.trim(http.formvalue("group") or "")
 	if q_group:lower() == "default" then q_group = "" end

@@ -221,7 +221,7 @@ let global_id = "" + __KWL_C_global_footer_0.V.sid + "";
 
 		const maintainContainer = findTabContainer("maintain");
 		const backupSec = document.getElementById("pw_maintain_backup_sec");
-		["@global_delay[0]", "@global_other[0]"].forEach(function(sName) {
+		["@global_other[0]"].forEach(function(sName) {
 			const ref = resolveSectionOuter(sName);
 			if (!ref) return;
 			if (maintainContainer && ref.outer.parentElement !== maintainContainer && !ref.outer.contains(maintainContainer)) {
@@ -246,6 +246,31 @@ let global_id = "" + __KWL_C_global_footer_0.V.sid + "";
 		}
 		ref.inner.classList.add("pw-socks-mounted");
 		socks.classList.add("pw-socks-mounted");
+		socks.querySelectorAll(".cbi-button-edit").forEach(function(eb) {
+			if (eb.getAttribute("data-pw-skd-bound") === "1") return;
+			let sid = eb.getAttribute("data-socks-id") || "";
+			if (!sid) {
+				const oc = eb.getAttribute("onclick") || "";
+				const om = oc.match(/\/socks_config\/([A-Za-z0-9_-]+)/);
+				if (om) sid = om[1];
+			}
+			if (!sid) {
+				const tr = eb.closest && eb.closest('tr[id^="cbi-kwall-"]');
+				if (tr) sid = tr.id.replace(/^cbi-kwall-/, "");
+			}
+			if (sid) {
+				eb.setAttribute("data-socks-id", sid);
+				eb.setAttribute("data-pw-skd-bound", "1");
+				eb.removeAttribute("onclick");
+				eb.addEventListener("click", function(ev) {
+					if (typeof window.pwOpenSocksDrawer === "function") {
+						ev.preventDefault();
+						ev.stopPropagation();
+						window.pwOpenSocksDrawer(sid);
+					}
+				});
+			}
+		});
 		if (!socks._pwTabEventsBound) {
 			socks._pwTabEventsBound = true;
 			socks.addEventListener("click", function(ev) {

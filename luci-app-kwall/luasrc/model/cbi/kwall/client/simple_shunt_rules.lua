@@ -47,7 +47,6 @@ if not m:get(arg[1]) then
 		enabled = "1",
 		remarks = q_rmk,
 		node = q_node,
-		network = "tcp,udp",
 	}, {
 		seed_key = "kwl_seed_" .. arg[1],
 		on_materialize = function(real_uci, sid)

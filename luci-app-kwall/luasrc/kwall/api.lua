@@ -507,7 +507,7 @@ function sh_uci_reorder(config, section, index, commit)
 end
 
 function ensure_singleton_sections(types_list)
-	local list = types_list or { "global", "global_other", "global_delay", "global_forwarding", "global_singbox", "global_app" }
+	local list = types_list or { "global", "global_other", "global_forwarding", "global_singbox" }
 	local cur = require("luci.model.uci").cursor()
 	local cmds = {}
 	for _, st in ipairs(list) do
@@ -1148,7 +1148,7 @@ function get_github_direct_mirrors(url)
 			list[#list + 1] = cand
 		end
 	end
-	local custom_m = trim(uci_get_c("@global_app[0]", "gh_mirror") or "")
+	local custom_m = trim(uci_get_c("@global_other[0]", "gh_mirror") or uci_get_c("@global_app[0]", "gh_mirror") or "")
 	if custom_m ~= "" and custom_m:match("^https?://[%w%.%-_:%[%]]+") then
 		add(custom_m:gsub("/+$", "") .. "/" .. u)
 	end
@@ -5192,6 +5192,7 @@ local _LAZY_SUBMODULES = {
 	["fetch_cert_details"] = "api_diag",
 	["fetch_cert_sha256"] = "api_diag",
 	["find_port_conflict_holder"] = "api_diag",
+	["flush_dynamic_nftsets"] = "api_reload",
 	["format_go_time"] = "api_cbi",
 	["format_speed_mbps"] = "api_probe",
 	["gen_crypto_material"] = "api_diag",

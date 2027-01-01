@@ -34,13 +34,8 @@ if not m:get(sec_id) then
 	end
 	api.prepare_ephemeral_cbi_draft(m, sec_id, "socks", {
 		enabled = "1",
-		port = tostring(next_free_socks_port(sec_id)),
-		mixed = "1",
-		enable_auth = "0",
-		http_port = "0",
-		bind_local = "0",
-		log = "0",
 		node = "default",
+		port = tostring(next_free_socks_port(sec_id)),
 	})
 end
 
@@ -122,7 +117,6 @@ if has_singbox then
 		translate("Accept both SOCKS5 (with UDP) and HTTP/HTTPS requests on the single listen port above (automatically active on Sing-Box nodes)."))
 	o_mixed.default = "1"
 	o_mixed.rmempty = false
-	o_mixed.forcewrite = true
 	o_mixed.cfgvalue = function(self, section)
 		local v = m:get(section, "mixed")
 		return (v == nil) and "1" or v
@@ -142,11 +136,11 @@ if has_singbox then
 	end
 	enable_http.write = function(self, section, value)
 		if value ~= self:cfgvalue(section) then self.map.changed = true end
-		if value ~= "1" then m:set(section, "http_port", "0") end
+		if value ~= "1" and m:get(section, "http_port") ~= nil then m:del(section, "http_port") end
 	end
 	enable_http.remove = function(self, section)
 		if self:cfgvalue(section) ~= "0" then self.map.changed = true end
-		m:set(section, "http_port", "0")
+		if m:get(section, "http_port") ~= nil then m:del(section, "http_port") end
 	end
 
 	local cur_sp = tonumber(m:get(sec_id, "port")) or def_socks_port
@@ -172,11 +166,24 @@ if has_singbox then
 		if sp and hp == sp then
 			return nil, translate("Separate HTTP port cannot be identical to Listen Port; enable Mixed Port above to share one port.")
 		end
+		local hp_conflict = false
+		m:foreach("socks", function(sk)
+			if sk[".name"] ~= section then
+				if tonumber(sk.port) == hp or (tonumber(sk.http_port or 0) or 0) == hp then
+					hp_conflict = true
+					return false
+				end
+			end
+		end)
+		if hp_conflict then
+			return nil, translatef("HTTP Listen Port %d is already occupied by another Local Socks instance.", hp)
+		end
 		return tostring(hp)
 	end
 	o.write = function(self, section, value)
 		if enable_http and enable_http:formvalue(section) ~= "1" then
-			return m:set(section, "http_port", "0")
+			if m:get(section, "http_port") ~= nil then m:del(section, "http_port") end
+			return
 		end
 		return Value.write(self, section, value)
 	end
@@ -256,8 +263,8 @@ end
 o:depends("log", true)
 
 function m.on_before_save(self)
-	if enable_http and enable_http:formvalue(sec_id) ~= "1" then
-		self:set(sec_id, "http_port", "0")
+	if enable_http and enable_http:formvalue(sec_id) ~= "1" and self:get(sec_id, "http_port") ~= nil then
+		self:del(sec_id, "http_port")
 	end
 end
 

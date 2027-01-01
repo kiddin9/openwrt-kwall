@@ -1018,7 +1018,7 @@
 			if (document.querySelector('.pw-modal-mask.is-open, .pw-side-drawer-mask.is-open')) {
 				return;
 			}
-			var localInputs = document.querySelectorAll('.cbi-tabcontainer:not([style*="none"]) .pw-filter input[type="search"], #pw_conn_filter_inp, #pw_log_filter_inp, #kw_dev_search, #pw_sri_lookup_inp, #pw_sri_filter_inp, #pw_cl_search_inp');
+			var localInputs = document.querySelectorAll('.cbi-tabcontainer:not([style*="none"]) .pw-filter input[type="search"], #pw_conn_filter_inp, #pw_log_filter_inp, #pw_diag_inp, #kw_dev_search, #pw_sri_filter_inp, #pw_cl_search_inp');
 			for (var li = 0; li < localInputs.length; li++) {
 				if (localInputs[li] && localInputs[li].offsetParent !== null) {
 					ev.preventDefault();
@@ -1270,9 +1270,109 @@
 		});
 	}
 
-	// Ensure anonymous CBI tblsection Add/Remove submit buttons set cbi_state so cbi_validate_form allows section creation/removal
+	// Direct zero-POST GET navigation for ephemeral-draft detail tables; set cbi_state for remaining stock tblsections
+	var DIRECT_DRAFT_CTS = {
+		'cbi.cts.kwall.socks.': { route: '/socks_config/socks_new_', len: 5 },
+		'cbi.cts.kwall_server.server.': { route: '/server_config/srv_new_', len: 6 },
+		'cbi.cts.kwall_server.user.': { route: '/server_user_config/usr_new_', len: 6 }
+	};
 	document.addEventListener('click', function (ev) {
+		if (typeof window.pwOpenSocksDrawer === 'function' && ev.target && ev.target.closest) {
+			var skAdd = ev.target.closest('input[type="submit"][name="cbi.cts.kwall.socks."], button[type="submit"][name="cbi.cts.kwall.socks."]');
+			if (skAdd) {
+				ev.preventDefault();
+				ev.stopPropagation();
+				window.pwOpenSocksDrawer('');
+				return;
+			}
+			var skEdit = ev.target.closest('#cbi-kwall-socks .cbi-button-edit');
+			if (skEdit) {
+				var sid = skEdit.getAttribute('data-socks-id') || '';
+				if (!sid) {
+					var oc = skEdit.getAttribute('onclick') || '';
+					var om = oc.match(/\/socks_config\/([A-Za-z0-9_-]+)/);
+					if (om) sid = om[1];
+				}
+				if (!sid) {
+					var tr = skEdit.closest('tr[id^="cbi-kwall-"]');
+					if (tr) sid = tr.id.replace(/^cbi-kwall-/, '');
+				}
+				if (sid) {
+					ev.preventDefault();
+					ev.stopPropagation();
+					window.pwOpenSocksDrawer(sid);
+					return;
+				}
+			}
+		}
+		if (typeof window.pwOpenServerDrawer === 'function' && ev.target && ev.target.closest) {
+			var srvAdd = ev.target.closest('input[type="submit"][name="cbi.cts.kwall_server.server."], button[type="submit"][name="cbi.cts.kwall_server.server."]');
+			if (srvAdd) {
+				ev.preventDefault();
+				ev.stopPropagation();
+				window.pwOpenServerDrawer('');
+				return;
+			}
+			var srvEdit = ev.target.closest('#cbi-kwall_server-server .cbi-button-edit');
+			if (srvEdit) {
+				var svId = srvEdit.getAttribute('data-server-id') || '';
+				if (!svId) {
+					var soc = srvEdit.getAttribute('onclick') || '';
+					var som = soc.match(/\/server_config\/([A-Za-z0-9_-]+)/);
+					if (som) svId = som[1];
+				}
+				if (!svId) {
+					var str = srvEdit.closest('tr[id^="cbi-kwall_server-"]');
+					if (str) svId = str.id.replace(/^cbi-kwall_server-/, '');
+				}
+				if (svId) {
+					ev.preventDefault();
+					ev.stopPropagation();
+					window.pwOpenServerDrawer(svId);
+					return;
+				}
+			}
+		}
+		if (typeof window.pwOpenServerUserDrawer === 'function' && ev.target && ev.target.closest) {
+			var usrAdd = ev.target.closest('input[type="submit"][name="cbi.cts.kwall_server.user."], button[type="submit"][name="cbi.cts.kwall_server.user."]');
+			if (usrAdd) {
+				ev.preventDefault();
+				ev.stopPropagation();
+				window.pwOpenServerUserDrawer('');
+				return;
+			}
+			var usrEdit = ev.target.closest('#cbi-kwall_server-user .cbi-button-edit');
+			if (usrEdit) {
+				var usId = usrEdit.getAttribute('data-user-id') || '';
+				if (!usId) {
+					var uoc = usrEdit.getAttribute('onclick') || '';
+					var uom = uoc.match(/\/server_user_config\/([A-Za-z0-9_-]+)/);
+					if (uom) usId = uom[1];
+				}
+				if (!usId) {
+					var utr = usrEdit.closest('tr[id^="cbi-kwall_server-"]');
+					if (utr) usId = utr.id.replace(/^cbi-kwall_server-/, '');
+				}
+				if (usId) {
+					ev.preventDefault();
+					ev.stopPropagation();
+					window.pwOpenServerUserDrawer(usId);
+					return;
+				}
+			}
+		}
 		var btn = ev.target && ev.target.closest ? ev.target.closest('input[type="submit"][name^="cbi.cts."], input[type="submit"][name^="cbi.rts."], button[type="submit"][name^="cbi.cts."], button[type="submit"][name^="cbi.rts."]') : null;
+		if (btn && btn.name && DIRECT_DRAFT_CTS[btn.name]) {
+			var spec = DIRECT_DRAFT_CTS[btn.name];
+			var bm = (window.location && window.location.pathname || '').match(/^(.*\/admin\/services\/kwall)\b/);
+			if (bm) {
+				ev.preventDefault();
+				ev.stopPropagation();
+				var r = (Math.random().toString(36).slice(2, 10) + 'abcdef').slice(0, spec.len);
+				window.location.href = bm[1] + spec.route + r;
+				return;
+			}
+		}
 		if (btn && btn.form && btn.name) {
 			btn.form.cbi_state = (btn.name.indexOf('cbi.rts.') === 0) ? 'del-section' : 'add-section';
 		}

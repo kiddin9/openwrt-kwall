@@ -50,6 +50,7 @@ o = s:option(Value, "uuid", "UUID")
 o.datatype = "uuid"
 o.default = api.gen_uuid()
 o.rmempty = false
+o.forcewrite = true
 
 o = s:option(Value, "wireguard_public_key", "Wireguard " .. translate("Public Key"))
 o.datatype = "base64"

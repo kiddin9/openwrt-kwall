@@ -119,15 +119,13 @@ var _kwlT = window._kwlT || function(k) { return (window._KWL_I18N && window._KW
 							onClose: function(done) {
 								restoreBtns();
 								if (done) {
-									if (window.pwReloadKeepingTab) window.pwReloadKeepingTab("rule_update");
-									else window.location.reload();
+									window.location.reload();
 								}
 							}
 						});
 					} else {
 						restoreBtns();
-						if (window.pwReloadKeepingTab) window.pwReloadKeepingTab("rule_update");
-						else window.location.reload();
+						window.location.reload();
 					}
 				} else {
 					if (window.pwToast) window.pwToast((data && data.message) || "" + _kwlT("Error") + "", "info"); else alert((data && data.message) || "" + _kwlT("Error") + "");
@@ -283,8 +281,7 @@ var _kwlT = window._kwlT || function(k) { return (window._KWL_I18N && window._KW
 			function(x, data) {
 				if (x && x.status == 200 && data && data.code == 1) {
 					if (window.pwToast) window.pwToast("" + _kwlT("Success") + "", "info"); else alert("" + _kwlT("Success") + "");
-					if (window.pwReloadKeepingTab) window.pwReloadKeepingTab("rule_update");
-					else window.location.reload();
+					window.location.reload();
 				} else {
 					if (window.pwToast) window.pwToast("" + _kwlT("Error") + "", "info"); else alert("" + _kwlT("Error") + "");
 					btn.disabled = false;

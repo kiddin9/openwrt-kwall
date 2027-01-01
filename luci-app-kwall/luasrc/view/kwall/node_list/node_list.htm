@@ -479,74 +479,6 @@ end -%>
 					</optgroup>
 				</select>
 			</div>
-			<div class="pw-sd-field" id="pw_nqd_create_proto_row" style="display:none;">
-				<label for="pw_nqd_create_proto"><%:Protocol%></label>
-				<select id="pw_nqd_create_proto" class="cbi-input-select" onchange="window.pwSyncNqdCreateProto()">
-					<optgroup label="<%:One-Step Quick Create (Live Test & Instant Save)%>">
-						<option value="socks" data-tier="quick">SOCKS5 (<%:LAN / Upstream Proxy%>)</option>
-						<option value="http" data-tier="quick">HTTP / HTTPS (<%:Upstream Proxy%>)</option>
-						<option value="trojan" data-tier="quick">Trojan (TLS)</option>
-						<% if _has_quic then -%>
-						<option value="hysteria2" data-tier="quick">Hysteria2 (QUIC)</option>
-						<% end -%>
-						<option value="anytls" data-tier="quick">AnyTLS</option>
-						<option value="shadowsocks" data-tier="quick">Shadowsocks / SS-2022</option>
-						<% if _is_sb_ext and _has_wg then -%>
-						<option value="warp" data-tier="quick">☁ Cloudflare WARP (<%:Zero-Config%>)</option>
-						<% end -%>
-						<% if _has_masque then -%>
-						<option value="masque" data-tier="quick">🛡 Cloudflare MASQUE (HTTP/3 <%:Zero-Config%>)</option>
-						<% end -%>
-					</optgroup>
-					<optgroup label="<%:Advanced & Composite Protocols (Continue in Full Config)%>">
-						<option value="vless" data-tier="full">VLESS (Reality / WS / XHTTP / gRPC →)</option>
-						<option value="vmess" data-tier="full">VMess (WS / TCP / HTTPUpgrade →)</option>
-						<% if _has_quic then -%>
-						<option value="tuic" data-tier="full">TUIC v5 (QUIC →)</option>
-						<% end -%>
-						<% if _has_wg then -%>
-						<option value="wireguard" data-tier="full">WireGuard (→)</option>
-						<% end -%>
-						<option value="_urltest" data-tier="full">⚡ <%:Virtual Combo%>: <%:URLTest%> / <%:Fallback%> (→)</option>
-						<option value="_iface" data-tier="full">🌐 <%:Virtual Combo%>: <%:Custom Interface%> (→)</option>
-						<option value="custom_json" data-tier="full">{ } <%:Custom Outbound JSON%> (→)</option>
-					</optgroup>
-				</select>
-			</div>
-			<div class="pw-sd-field" id="pw_nqd_create_proto_row" style="display:none;">
-				<label for="pw_nqd_create_proto"><%:Protocol%></label>
-				<select id="pw_nqd_create_proto" class="cbi-input-select" onchange="window.pwSyncNqdCreateProto()">
-					<optgroup label="<%:One-Step Quick Create (Live Test & Instant Save)%>">
-						<option value="socks" data-tier="quick">SOCKS5 (<%:LAN / Upstream Proxy%>)</option>
-						<option value="http" data-tier="quick">HTTP / HTTPS (<%:Upstream Proxy%>)</option>
-						<option value="trojan" data-tier="quick">Trojan (TLS)</option>
-						<% if _has_quic then -%>
-						<option value="hysteria2" data-tier="quick">Hysteria2 (QUIC)</option>
-						<% end -%>
-						<option value="anytls" data-tier="quick">AnyTLS</option>
-						<option value="shadowsocks" data-tier="quick">Shadowsocks / SS-2022</option>
-						<% if _is_sb_ext and _has_wg then -%>
-						<option value="warp" data-tier="quick">☁ Cloudflare WARP (<%:Zero-Config%>)</option>
-						<% end -%>
-						<% if _has_masque then -%>
-						<option value="masque" data-tier="quick">🛡 Cloudflare MASQUE (HTTP/3 <%:Zero-Config%>)</option>
-						<% end -%>
-					</optgroup>
-					<optgroup label="<%:Advanced & Composite Protocols (Continue in Full Config)%>">
-						<option value="vless" data-tier="full">VLESS (Reality / WS / XHTTP / gRPC →)</option>
-						<option value="vmess" data-tier="full">VMess (WS / TCP / HTTPUpgrade →)</option>
-						<% if _has_quic then -%>
-						<option value="tuic" data-tier="full">TUIC v5 (QUIC →)</option>
-						<% end -%>
-						<% if _has_wg then -%>
-						<option value="wireguard" data-tier="full">WireGuard (→)</option>
-						<% end -%>
-						<option value="_urltest" data-tier="full">⚡ <%:Virtual Combo%>: <%:URLTest%> / <%:Fallback%> (→)</option>
-						<option value="_iface" data-tier="full">🌐 <%:Virtual Combo%>: <%:Custom Interface%> (→)</option>
-						<option value="custom_json" data-tier="full">{ } <%:Custom Outbound JSON%> (→)</option>
-					</optgroup>
-				</select>
-			</div>
 			<div id="pw_nqd_lock_bar" style="display:none;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:7px 10px;border-radius:7px;border:1px solid rgba(217,119,6,0.35);background:rgba(217,119,6,0.08);font-size:12px;">
 				<span>🔒 <b><%:Local edits locked%></b> · <span id="pw_nqd_lock_fields" style="opacity:0.85;"></span></span>
 				<button type="button" class="btn cbi-button cbi-button-neutral" style="margin:0 !important;padding:1px 8px;font-size:11.5px;" onclick="window.pwResetNodeOverridesDrawer(this)">↺ <%:Reset to Subscription Default%></button>
@@ -571,48 +503,6 @@ end -%>
 					<label for="pw_nqd_port"><%:Port%></label>
 					<input id="pw_nqd_port" type="text" class="cbi-input-text" />
 				</div>
-			</div>
-			<div class="pw-sd-field" id="pw_nqd_ss_method_row" style="display:none;">
-				<label for="pw_nqd_ss_method"><%:Encrypt Method%></label>
-				<select id="pw_nqd_ss_method" class="cbi-input-select">
-					<option value="2022-blake3-aes-128-gcm">2022-blake3-aes-128-gcm</option>
-					<option value="2022-blake3-aes-256-gcm">2022-blake3-aes-256-gcm</option>
-					<option value="2022-blake3-chacha20-poly1305">2022-blake3-chacha20-poly1305</option>
-					<option value="aes-128-gcm">aes-128-gcm</option>
-					<option value="aes-192-gcm">aes-192-gcm</option>
-					<option value="aes-256-gcm">aes-256-gcm</option>
-					<option value="chacha20-ietf-poly1305">chacha20-ietf-poly1305</option>
-					<option value="xchacha20-ietf-poly1305">xchacha20-ietf-poly1305</option>
-					<option value="none">none</option>
-				</select>
-			</div>
-			<div id="pw_nqd_http_tls_wrap" style="display:none;align-items:center;gap:6px;">
-				<span class="cbi-checkbox">
-					<input id="pw_nqd_http_tls" type="checkbox" class="cbi-input-checkbox" onchange="window.pwOnNqdHttpTlsToggle()" />
-					<label for="pw_nqd_http_tls"></label>
-				</span>
-				<label for="pw_nqd_http_tls" style="font-size:12.5px;cursor:pointer;user-select:none;"><%:Enable HTTPS (TLS)%></label>
-			</div>
-			<div class="pw-sd-field" id="pw_nqd_ss_method_row" style="display:none;">
-				<label for="pw_nqd_ss_method"><%:Encrypt Method%></label>
-				<select id="pw_nqd_ss_method" class="cbi-input-select">
-					<option value="2022-blake3-aes-128-gcm">2022-blake3-aes-128-gcm</option>
-					<option value="2022-blake3-aes-256-gcm">2022-blake3-aes-256-gcm</option>
-					<option value="2022-blake3-chacha20-poly1305">2022-blake3-chacha20-poly1305</option>
-					<option value="aes-128-gcm">aes-128-gcm</option>
-					<option value="aes-192-gcm">aes-192-gcm</option>
-					<option value="aes-256-gcm">aes-256-gcm</option>
-					<option value="chacha20-ietf-poly1305">chacha20-ietf-poly1305</option>
-					<option value="xchacha20-ietf-poly1305">xchacha20-ietf-poly1305</option>
-					<option value="none">none</option>
-				</select>
-			</div>
-			<div id="pw_nqd_http_tls_wrap" style="display:none;align-items:center;gap:6px;">
-				<span class="cbi-checkbox">
-					<input id="pw_nqd_http_tls" type="checkbox" class="cbi-input-checkbox" onchange="window.pwOnNqdHttpTlsToggle()" />
-					<label for="pw_nqd_http_tls"></label>
-				</span>
-				<label for="pw_nqd_http_tls" style="font-size:12.5px;cursor:pointer;user-select:none;"><%:Enable HTTPS (TLS)%></label>
 			</div>
 			<div class="pw-sd-field" id="pw_nqd_ss_method_row" style="display:none;">
 				<label for="pw_nqd_ss_method"><%:Encrypt Method%></label>

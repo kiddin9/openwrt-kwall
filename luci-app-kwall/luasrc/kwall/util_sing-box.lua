@@ -2236,7 +2236,7 @@ function gen_config(var)
 	local remote_dns_client_ip = var["remote_dns_client_ip"]
 	local remote_dns_query_strategy = var["remote_dns_query_strategy"]
 	local remote_dns_fake = var["remote_dns_fake"]
-	local remote_rewrite_ttl = var["remote_rewrite_ttl"] or "30"
+	local remote_rewrite_ttl = (var["remote_rewrite_ttl"] and var["remote_rewrite_ttl"] ~= "") and var["remote_rewrite_ttl"] or "30"
 	local dns_cache = var["dns_cache"]
 	local dns_socks_address = var["dns_socks_address"]
 	local dns_socks_port = var["dns_socks_port"]
@@ -3017,7 +3017,7 @@ function gen_config(var)
 
 		local need_core_chn_fallback = (run_in_global and redir_port and not api.is_returnhome_mode()
 			and chn_list == "direct"
-			and (not node or node.protocol ~= "_shunt" or node.simple_takeover == "0")
+			and (not node or node.protocol ~= "_shunt")
 			and COMMON.default_outbound_tag and COMMON.default_outbound_tag ~= "direct" and COMMON.default_outbound_tag ~= "block")
 		local has_capi_steps = (run_in_global and not NO_RUN and experimental and experimental.clash_api ~= nil)
 		local function wrap_scene_step(step_tag, target_out)
@@ -3961,7 +3961,7 @@ function gen_config(var)
 		-- 1) Industrial FakeIP Filter + domains_excluded (+ direct_host when not already ordered in Simple Shunt takeover)
 		if ok_su and simple_util and simple_util.collect_fakeip_filter_domains and (remote_dns_fake or inner_fakedns == "1") then
 			local ncfg = node_id and get_node_by_id and get_node_by_id(node_id) or nil
-			local skip_dh = (ncfg and ncfg.protocol == "_shunt" and (ncfg.simple_takeover or "1") ~= "0") and true or false
+			local skip_dh = (ncfg and ncfg.protocol == "_shunt") and true or false
 			local fif = simple_util.collect_fakeip_filter_domains(skip_dh)
 			local fif_block_qtype = nil
 			if direct_dns_query_strategy == "UseIPv4" then fif_block_qtype = { "AAAA" }

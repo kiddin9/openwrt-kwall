@@ -1572,7 +1572,7 @@ add_firewall_rule() {
 	local USE_BLOCK_LIST_ALL=${USE_BLOCK_LIST}
 	USE_SHUNT_NODE=0
 
-	[ -n "$NODE" ] && [ "$(config_n_get $NODE protocol)" = "_shunt" ] && [ "$(config_n_get $NODE simple_takeover 1)" != "1" ] && USE_SHUNT_NODE=1
+	# Simple Shunt runs 100% inside Sing-Box native takeover (USE_SHUNT_NODE remains 0)
 
 	#直连列表
 	if [ "$USE_DIRECT_LIST_ALL" = "1" ] || [ "${SIMPLE_KERNEL_BYPASS}" = "1" ]; then
@@ -1598,7 +1598,7 @@ add_firewall_rule() {
 	#分流列表（含大陆网段加速模式下的显式 IP 规则保护）
 	if [ "$USE_SHUNT_NODE" = "1" ] || [ "${SIMPLE_KERNEL_BYPASS}" = "1" ]; then
 		local shunt_id r_target r_inb
-		if [ "$(config_n_get $NODE simple_takeover 1)" != "1" ] || [ "${SIMPLE_KERNEL_BYPASS}" = "1" ]; then
+		if [ "${SIMPLE_KERNEL_BYPASS}" = "1" ]; then
 			local eff_def=$(lua -e "local api = require 'luci.kwall.api'; local s = require 'luci.kwall.util_simple_shunt'; print(s.get_effective_default_node(api.uci_get_c('$NODE')) or '_direct')" 2>/dev/null)
 			local spl_ids=$(uci show $CONFIG | grep "=simple_shunt_rule" | awk -F '.' '{print $2}' | awk -F '=' '{print $1}')
 			for shunt_id in $spl_ids; do
@@ -2299,12 +2299,12 @@ delete_nftables_batch() {
 	sets="$sets $NFTSET_WAN $NFTSET_WAN6"
 	sets="$sets $NFTSET_LAN $NFTSET_LAN6 $NFTSET_LAN_PROXY $NFTSET_LAN_PROXY6"
 	sets="$sets $NFTSET_VPS $NFTSET_VPS6 kwl_isp_dns kwl_isp_dns6"
-	#sets="$sets $NFTSET_SHUNT $NFTSET_SHUNT6"
+	sets="$sets $NFTSET_SHUNT $NFTSET_SHUNT6"
 	sets="$sets $NFTSET_SHUNT_STATIC $NFTSET_SHUNT6_STATIC"
-	#sets="$sets $NFTSET_GFW $NFTSET_GFW6"
-	#sets="$sets $NFTSET_CHN $NFTSET_CHN6"
+	sets="$sets $NFTSET_GFW $NFTSET_GFW6"
+	sets="$sets $NFTSET_CHN $NFTSET_CHN6"
 	sets="$sets $NFTSET_CHN_STATIC $NFTSET_CHN6_STATIC"
-	#sets="$sets $NFTSET_BLACK $NFTSET_BLACK6"
+	sets="$sets $NFTSET_BLACK $NFTSET_BLACK6"
 	sets="$sets $NFTSET_BLACK_STATIC $NFTSET_BLACK6_STATIC"
 	sets="$sets $NFTSET_BLOCK $NFTSET_BLOCK6"
 	sets="$sets $NFTSET_BLOCK_STATIC $NFTSET_BLOCK6_STATIC"
@@ -2534,7 +2534,7 @@ nft_enter_reload_guard() {
 		g_upm="proxy"
 	fi
 	local g_simple=0
-	if [ "$(config_n_get "$g_node" protocol)" = "_shunt" ] && [ "$(config_n_get "$g_node" simple_takeover 1)" = "1" ]; then
+	if [ "$(config_n_get "$g_node" protocol)" = "_shunt" ]; then
 		g_simple=1
 		g_tpm="proxy"
 		g_upm="proxy"
@@ -2832,7 +2832,7 @@ nft_stop() {
 		nft_clear_reload_guard
 	fi
 	local flush_sets=0
-	if [ "$(config_n_get @global[0] flush_set_on_reboot 0)" = "1" ] || [ "$(config_n_get @global[0] flush_set 0)" = "1" ]; then
+	if [ "$(config_n_get @global[0] flush_set 0)" = "1" ]; then
 		flush_sets=1
 	fi
 	if del_firewall_rule "$flush_sets" && [ "$flush_sets" = "1" ]; then
