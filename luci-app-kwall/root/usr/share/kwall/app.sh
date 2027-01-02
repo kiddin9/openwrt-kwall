@@ -2192,6 +2192,30 @@ finalize_start() {
 			sysctl -w net.bridge.bridge-nf-call-ip6tables=0 >/dev/null 2>&1
 		fi
 	fi
+	if [ "$(uci -q get ${CONFIG}.@global_forwarding[0].disable_lan_tx_offload)" = "1" ] && command -v ethtool >/dev/null 2>&1; then
+		local _tx_bak_file="/var/run/${CONFIG}_lan_tx_offload.bak"
+		local _br_port _iface _state
+		if [ ! -f "$_tx_bak_file" ]; then
+			: > "$_tx_bak_file" 2>/dev/null
+			for _br_port in /sys/class/net/br-lan/brif/*; do
+				[ -e "$_br_port" ] || continue
+				_iface=$(basename "$_br_port")
+				case "$_iface" in
+					wl*|phy*|ath*|ra*|apcli*|mesh*|kwl*) continue ;;
+				esac
+				_state=$(ethtool -k "$_iface" 2>/dev/null | awk '$1=="tx-checksumming:" && $3!="[fixed]" {print $2; exit}')
+				[ "$_state" = "on" ] || [ "$_state" = "off" ] && echo "${_iface} ${_state}" >> "$_tx_bak_file"
+			done
+		fi
+		for _br_port in /sys/class/net/br-lan/brif/*; do
+			[ -e "$_br_port" ] || continue
+			_iface=$(basename "$_br_port")
+			case "$_iface" in
+				wl*|phy*|ath*|ra*|apcli*|mesh*|kwl*) continue ;;
+			esac
+			ethtool -K "$_iface" tx off >/dev/null 2>&1
+		done
+	fi
 
 	start_crontab "$_boot_arg"
 	kwall_config_guard_backup
@@ -2283,6 +2307,16 @@ stop() {
 		[ -n "$_b_ipt" ] && sysctl -w net.bridge.bridge-nf-call-iptables="${_b_ipt}" >/dev/null 2>&1
 		[ -n "$_b_ip6t" ] && sysctl -w net.bridge.bridge-nf-call-ip6tables="${_b_ip6t}" >/dev/null 2>&1
 		rm -f "$_br_bak_file"
+	fi
+	local _tx_bak_file="/var/run/${CONFIG}_lan_tx_offload.bak"
+	if [ -f "$_tx_bak_file" ]; then
+		if command -v ethtool >/dev/null 2>&1; then
+			local _iface _state
+			while read -r _iface _state; do
+				[ -n "$_iface" ] && [ -n "$_state" ] && ethtool -K "$_iface" tx "$_state" >/dev/null 2>&1
+			done < "$_tx_bak_file"
+		fi
+		rm -f "$_tx_bak_file"
 	fi
 	if [ "${KWALL_RESTART:-0}" != "1" ]; then
 		if [ -f "/var/run/${CONFIG}_capture_direct.pid" ]; then

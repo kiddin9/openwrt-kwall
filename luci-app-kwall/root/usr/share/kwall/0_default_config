@@ -4,6 +4,7 @@ config global
 	option failover_enable '1'
 
 config global_forwarding
+	option disable_lan_tx_offload '0'
 
 config global_singbox
 
