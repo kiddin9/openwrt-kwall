@@ -10196,3 +10196,9 @@ msgstr "关闭管理网页后零后台请求；点击首页 ⏸ 按钮可切换�
 
 msgid "additional low-rate groups folded"
 msgstr "个低速率分组已折叠"
+
+msgid "Disable LAN TX Checksum Offload"
+msgstr "关闭 LAN 口 TX 校验和卸载"
+
+msgid "Disable TX checksum offload (ethtool -K <iface> tx off) on wired br-lan ports while KWall is running. Fixes TLS decryption failures (SEC_E_DECRYPT_FAILURE / bad record MAC) during large downloads on Qualcomm IPQ807x devices such as Xiaomi AX3600. Requires ethtool; original states are restored when KWall stops."
+msgstr "KWall 运行期间通过 ethtool 关闭 br-lan 有线物理口的 TX 校验和卸载（ethtool -K <接口> tx off）。用于解决高通 IPQ807x 设备（如小米 AX3600）代理下载大文件时出现 TLS 解密失败（SEC_E_DECRYPT_FAILURE / bad record MAC）的问题。需安装 ethtool；停止 KWall 时自动恢复原状态。"

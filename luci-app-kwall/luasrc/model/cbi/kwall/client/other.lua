@@ -698,6 +698,11 @@ o_fwd_div2.divider_title = translate("Forwarding Ports & Advanced Policy")
 o_fwd_div2.divider_desc = translate("Configure intercepted TCP/UDP destination ports, excluded ports, and QUIC fallback policy")
 o_fwd_div2.is_first = false
 
+o = s:option(Flag, "disable_lan_tx_offload", translate("Disable LAN TX Checksum Offload"),
+	translate("Disable TX checksum offload (ethtool -K <iface> tx off) on wired br-lan ports while KWall is running. Fixes TLS decryption failures (SEC_E_DECRYPT_FAILURE / bad record MAC) during large downloads on Qualcomm IPQ807x devices such as Xiaomi AX3600. Requires ethtool; original states are restored when KWall stops."))
+o.default = "0"
+o.rmempty = false
+
 o = s:option(Value, "tcp_redir_ports", translate("TCP Redir Ports"))
 o.default = COMMON_TCP_PORTS
 o.rmempty = false
